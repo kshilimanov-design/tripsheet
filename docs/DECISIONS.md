@@ -35,4 +35,3 @@ stay out of a public repository. Unit tests use small invented scenarios instead
 - UI language: English (as v1 and as the IRS export) or Russian.
 - Amazon Flex tax treatment: which Flex trips are deductible (for example the drive to the station),
   to mirror the DoorDash commute rules.
-- Dashcam file format: to be determined from the first sample.

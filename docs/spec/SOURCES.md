@@ -54,10 +54,43 @@ Columns: `ORDER_CREATED_TIME`, `ACTUAL_PICKUP_TIME`, `ACTUAL_DELIVERY_TIME`, `ST
 
 ## Dashcam GPS (70mai A810S)
 
-Kirill copies the route data from the camera to the phone over the camera's Wi-Fi. Format, time zone and
-sampling rate are documented from the first sample (D-09). Target shape: timestamped fixes
-`{ time, lat, lng, speed? }`. Expected use: a second, denser track for waypoints and distances when the
-camera was recording (DIST-07).
+Kirill copies the route data from the camera to the phone over the camera's Wi-Fi. Documented from the
+first sample, two consecutive files covering about three months (D-09). Rules: SRC-06, SRC-08, DIST-07.
+
+The file (`GPSData000002.txt` and so on) is ASCII text. The first line is the version tag `$V02`; every
+other line is one fix, about one per second while the camera runs:
+
+```
+epoch,status,lat,lng,f5,f6,f7,f8,f9,video_file,0,0,0
+```
+
+| Field | Meaning |
+| --- | --- |
+| `epoch` | Integer seconds. **Not UTC**: it is offset from UTC by a constant number of hours (see below). |
+| `status` | `A` is a valid fix, `V` means no fix. |
+| `lat`, `lng` | Decimal degrees. |
+| `f5`–`f9` | Not decoded yet; `f7` looks like altitude in meters. Not used. |
+| `video_file` | The video clip being recorded, for example `NO20250102-030405-000123F.MP4` (invented). The `YYYYMMDD-HHMMSS` part is the clip start on the camera's own clock. Clips are one minute long. |
+| last three | Always `0` in the sample. Not used. |
+
+Known quirks:
+
+- **The two clocks are wrong in different ways.** On the sample unit `epoch` was a constant 8 h behind
+  UTC for four months, across the DST change; the video file clock was a constant 4 h behind UTC (no
+  DST). Another unit or a camera reset may differ, so the importer estimates the offset instead of
+  hard-coding it (SRC-06).
+- **Glitches.** A few dozen fixes per file have an `epoch` far from their video file's clock, some dated
+  years ahead. They are dropped (SRC-06).
+- **Speed is not in the file** (or is in an undecoded field). It is derived from consecutive fixes.
+- **Jitter.** At one fix per second a parked car still "moves" a few meters per fix, so a distance must
+  ignore near-zero speeds (DIST-07).
+- **Retention.** The camera starts a new file at about 63 MB (roughly six weeks of driving) and seems to
+  keep only the two newest. Older data is lost unless the user copies the files off at least once a
+  month (SRC-08). Consecutive files continue each other without a gap or overlap.
+- The file is large (tens of MB): parse it as a stream in the worker.
+
+Target shape after import: fixes `{ time (UTC), lat, lng, origin }` with `origin` = file plus line
+number (SRC-05); speed is computed when needed.
 
 ## Amazon Flex
 
