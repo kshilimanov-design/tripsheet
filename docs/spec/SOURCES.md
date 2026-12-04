@@ -55,7 +55,7 @@ Columns: `ORDER_CREATED_TIME`, `ACTUAL_PICKUP_TIME`, `ACTUAL_DELIVERY_TIME`, `ST
 ## Dashcam GPS (70mai A810S)
 
 Kirill copies the route data from the camera to the phone over the camera's Wi-Fi. Documented from the
-first sample, two consecutive files covering about three months (D-09). Rules: SRC-06, SRC-08, DIST-07.
+first sample, two consecutive files (D-09). Rules: SRC-06, SRC-08, DIST-07.
 
 The file (`GPSData000002.txt` and so on) is ASCII text. The first line is the version tag `$V02`; every
 other line is one fix, about one per second while the camera runs:
@@ -76,14 +76,14 @@ epoch,status,lat,lng,f5,f6,f7,f8,f9,video_file,0,0,0
 Known quirks:
 
 - **The two clocks are wrong in different ways.** On the sample unit `epoch` was a constant 8 h behind
-  UTC for four months, across the DST change; the video file clock was a constant 4 h behind UTC (no
-  DST). Another unit or a camera reset may differ, so the importer estimates the offset instead of
+  UTC, across the DST change; the video file clock was behind UTC by a different constant number of hours
+  (no DST either). Another unit or a camera reset may differ, so the importer estimates the offset instead of
   hard-coding it (SRC-06).
 - **Glitches.** A few dozen fixes per file have an `epoch` far from their video file's clock, some dated
   years ahead. They are dropped (SRC-06).
 - **Speed is not in the file** (or is in an undecoded field). It is derived from consecutive fixes.
-- **Jitter.** At one fix per second a parked car still "moves" a few meters per fix, so a distance must
-  ignore near-zero speeds (DIST-07).
+- **Jitter.** At one fix per second a parked car still drifts, usually under a meter per fix, so a
+  distance must ignore near-zero speeds (DIST-07).
 - **Retention.** The camera starts a new file at about 63 MB (roughly six weeks of driving) and seems to
   keep only the two newest. Older data is lost unless the user copies the files off at least once a
   month (SRC-08). Consecutive files continue each other without a gap or overlap.

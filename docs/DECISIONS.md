@@ -23,6 +23,7 @@ Decisions agreed with Kirill. Agents do not reopen them silently: propose a chan
 | D-16 | Name: Tripsheet, repository `tripsheet`. Trip sheets are one of the record types the IRS regulation accepts as adequate records (26 CFR 1.274-5T). The name describes the output, so it stays right as data sources change. | Accepted 2026-12-04 |
 | D-17 | License: MIT. Anyone may use, change and redistribute the code; it comes without warranty. | Accepted 2026-12-04 |
 | D-18 | The repository uses SHA-256 object IDs (GitHub public preview since 2026-12-03), chosen by Kirill. Hashes are 64 hex characters. If a tool fails on them, report it in an issue instead of working around it. | Accepted 2026-12-04 |
+| D-19 | Where the dashcam recorded a drive trip, its track gives the trip's distance (about 0.97 of the odometer on real data, against about 0.85 for Timeline). Timeline still gives stops, activities and trip boundaries. Rules: DIST-07, SRC-06. | Proposed 2026-12-04 (issue #6), waiting for Kirill |
 
 ## Why D-11
 
