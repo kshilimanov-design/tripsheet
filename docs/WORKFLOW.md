@@ -1,0 +1,76 @@
+# Workflow
+
+How the agent team turns Kirill's requests into merged, deployed changes.
+
+## Roles
+
+| Role | Where it runs | Model | Responsibility |
+| --- | --- | --- | --- |
+| Coordinator | Claude Code project (or a cloud session) | Opus | Keeps the backlog in GitHub issues, splits work, starts threads, enforces the bug gate, reports to Kirill |
+| architect | Subagent | Opus | Design notes before code; RULES.md and LEGACY_MAP.md |
+| implementer | Subagent | Sonnet | Code and tests for a settled task |
+| reviewer | Subagent + Claude review in CI | Opus | Verdict on every diff; weekly sanity sweep |
+| security-auditor | Subagent + weekly scheduled task | Opus | Security review and audit |
+| scout | Subagent | Haiku | Lookups, test runs, doc chores |
+
+Subagent definitions: .claude/agents/. Cloud threads load them from the repository; they do not apply
+hooks or permission rules from .claude/settings.json, so anything mandatory lives in CI.
+
+## Labels
+
+`bug`, `P0`, `P1`, `P2`, `feature`, `security`, `needs-decision`, `spec`, `chore` — defined in
+.github/labels.json and synced by the "Sync labels" workflow.
+
+- P0: wrong deduction numbers, data loss, security. P1: wrong classification or broken main flow.
+  P2: minor.
+- `needs-decision`: agents stop and wait for Kirill.
+
+## A task from start to merge
+
+1. **Issue.** Kirill or the coordinator files it using the Task or Bug template. Bugs get a priority label.
+2. **Triage.** The coordinator checks the bug gate, adds labels, and decides whether design is needed.
+3. **Design** (non-trivial tasks): the architect writes docs/design/NNNN-title.md and updates RULES.md.
+   Anything that changes user-visible behavior or a decision goes to Kirill as `needs-decision`.
+4. **Implementation** on a branch named after the issue (`fix/12-short-name`, `feat/15-short-name`):
+   test first, minimum code, `npm run check`, small Conventional Commits.
+5. **Review.** The reviewer subagent reviews the diff locally; fix what it finds before opening the PR.
+6. **Pull request** using the template, linked to the issue (`Closes #N`). CI, Feature gate and the
+   Claude review run automatically.
+7. **Merge.** Required checks: CI and Feature gate. With the reviewer's approval, enable auto-merge.
+   Pages deploys main automatically.
+8. **Check on real data.** For anything user-visible, the coordinator tells Kirill what to look at in
+   the deployed app, in Russian, in two or three sentences.
+
+## Bug gate
+
+- While any open issue has `bug` together with `P0` or `P1`, nobody starts feature work; the coordinator
+  assigns the bugs first.
+- CI enforces it: the Feature gate check fails on PRs labeled `feature` while such bugs are open.
+- The check runs on PR events only. Before merging a feature PR, re-run the check if a P0/P1 bug was
+  filed after it last ran.
+
+## Recurring work
+
+| What | When | Who | Output |
+| --- | --- | --- | --- |
+| Security audit | Weekly | security-auditor, as a scheduled cloud task | Issues labeled `security` |
+| Sanity sweep | Weekly | reviewer | Issues for drift, dead code, growing complexity |
+| Dependency updates | Weekly | Dependabot, then reviewer | PRs labeled `chore` |
+
+## Talking to Kirill
+
+- In Russian, short, decision first. Options with a recommendation when a choice is needed.
+- Never paste real data into issues or PRs: they are public. Refer to "Tuesday's second dash" rather
+  than addresses or coordinates.
+- He works from a phone: link the exact PR, issue or app screen.
+
+## Data for testing
+
+- Unit tests: synthetic fixtures in tests/fixtures/synthetic/.
+- Golden datasets (real days with checked answers and v1 outputs): private repository `tripsheet-fixtures`
+  (D-11). The golden comparison is built in phase 1; until then, rely on unit tests and RULES.md.
+
+## Usage limits
+
+The Claude plan's limits are shared by all threads. Prefer Sonnet for implementation and Haiku for
+lookups; keep Opus for design, review and security. When limits get tight, run one thread at a time.

@@ -1,0 +1,103 @@
+# Architecture
+
+Tripsheet is a static site. The browser loads it from GitHub Pages; the user's files are imported and
+processed locally and stored in the browser's private file system. There is no server.
+
+```
+GitHub Pages (static files)
+        │ page code
+        ▼
+┌──────────────────────── Browser on the user's device ────────────────────────┐
+│  UI (React)  ─────────────  AI chat (tools over local data) ── model API (BYOK)│
+│      │                              │                                         │
+│      ▼                              ▼                                         │
+│  Web Worker: core pipeline (pure TypeScript)  ── shared client ── map services │
+│      │                                             (rate limit + cache)       │
+│      ▼                                                                         │
+│  Raw sources (OPFS)   Working DB (SQLite, disposable)   Vault (SQLite, kept)  │
+└────────────────────────────────────────────────────────────────────────────────┘
+        ▲ import                                        │ export
+        └──────── user's files: Timeline.json, DoorDash CSV, dashcam GPS, vault backup
+```
+
+## Code layout
+
+| Path | What lives there | Rules |
+| --- | --- | --- |
+| src/core | Domain model and processing rules | Pure: no DOM, network, storage, clock, randomness |
+| src/worker | Runs the pipeline off the main thread | Thin glue around src/core |
+| src/storage | SQLite on OPFS: working DB and vault, import/export | Only layer that touches storage |
+| src/services | Shared client for external services | Rate limits, cache in the vault, usage policies |
+| src/ai | Assistant tools and model adapters | Read-only or propose-only tools |
+| src/app | React UI | Untrusted text rendered as text only |
+
+Folders appear when the first code needs them; do not create empty structure ahead of time.
+
+## Data layers (D-12)
+
+| Layer | Holds | On a new pipeline version |
+| --- | --- | --- |
+| Raw sources | Imported files as they are | Kept; parsed again |
+| Vault | User labels for places, geocoding and venue lookup cache, venue registry, answers to review questions, Amazon Flex marks, settings | Kept; versioned schema with migrations |
+| Working DB | Stops, trips, attached order events, classifications, review queue, report tables | Dropped and rebuilt from raw sources and the vault |
+
+- `PIPELINE_VERSION` is a constant in code. When the stored version differs, the app drops the working
+  DB and recomputes. A "Recompute from scratch" button does the same on demand.
+- User answers are keyed to source facts (an order ID, a time window plus place), not to IDs of computed
+  stops, so they survive recomputation.
+- Vault export is one small JSON file; a full backup is a zip of the vault and raw sources. API keys are
+  stored separately and never exported.
+- The app asks for persistent storage (`navigator.storage.persist()`), so the browser does not evict the
+  data on its own, and reminds the user to export the vault.
+
+## Pipeline
+
+1. Import: parse Timeline JSON, DoorDash CSV and dashcam GPS into normalized tables (docs/spec/SOURCES.md).
+2. Segmentation: build the stop → trip → stop sequence from the track (SEG rules).
+3. Event attachment: order events go to the stop that contains their time (EVT rules).
+4. Enrichment: venues from the registry, the cache and map lookups (VEN, CAN rules).
+5. Sessions and classification: dash sessions, IRS category per drive trip, confidence, review queue
+   (SES, CLS, REV rules).
+6. Reports: odometer total, business-use share, IRS mileage log CSV and PDF (OUT rules).
+
+Every step is deterministic given its inputs. Each inference records the rule IDs that produced it.
+
+## External services
+
+All calls go through one client in src/services with a per-service rate limiter and a cache in the vault.
+Every host must also be allowed in the CSP (vite.config.ts).
+
+| Service | Use | Policy limits we must respect |
+| --- | --- | --- |
+| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) | Address for a stop | At most 1 request per second for the whole app; identify the app (User-Agent or Referer); show OSM attribution; cache results; no periodic bulk geocoding |
+| [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) | Venues around a point | For regular use, under about 100 queries and 10 MB per day; identify the app |
+| [OSRM demo server](https://github.com/Project-OSRM/osrm-backend/wiki/API%20Usage%20Policy) | Route for a GPS gap | Demo service: no heavy use, may disappear without notice; check CORS from the browser |
+| [OpenFreeMap](https://openfreemap.org) | Map tiles | Free, no key; keep OSM attribution |
+| Anthropic API (user's key) | In-app assistant | Direct browser calls need the `anthropic-dangerous-direct-browser-access: true` header; the key stays in the user's browser |
+
+If a single user's history would exceed a policy, the fallback is a provider with the user's own key
+(for example Google Places), never a workaround around the policy.
+
+## Security
+
+- CSP is shipped as a meta tag at build time (GitHub Pages cannot send headers). Hosts are added one by
+  one with a reason.
+- No HTML from strings: React text rendering only. No `eval`.
+- The AI assistant gets read tools and propose tools; nothing changes until the user accepts. Tool
+  results are size-limited, and untrusted text (place names, notes) is delimited as data in prompts.
+- Only the data needed for a question leaves the browser; coordinates can be rounded.
+- The repository and its issues are public: no real data, keys or personal details anywhere in git.
+
+## Hosting
+
+GitHub Pages, deployed by .github/workflows/pages.yml on every push to `main`. The repository uses SHA-256 object IDs (D-18). The build reads
+`BASE_PATH` so the app works under `/<repository>/`. GitHub Pages has no built-in preview per pull
+request; if previews become important, add a workflow for them in a separate task.
+
+## Known limits
+
+- Browser data belongs to one browser on one device; moving between phone and laptop goes through
+  export and import.
+- `opfs-sahpool` allows one connection at a time, so the app should run in a single tab.
+- A full Timeline export can be tens of megabytes. Parse it in the worker; switch to streaming parsing
+  if memory becomes a problem on the phone.

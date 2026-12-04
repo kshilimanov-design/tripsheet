@@ -1,0 +1,178 @@
+# Processing rules
+
+**Status: draft.** Taken from v1's specification and code; the architect verifies each rule against v1
+code and tests in phase 1 and resolves the items marked *Open*.
+
+Every rule has a stable ID. Code names the ID where the rule is implemented, and a change in behavior
+updates this file in the same PR. In the v1 column, `Stage N` is a stage of classifier/engine.py, `Rule N`
+is a classification rule (classifier/rules.py and the Classification Logic section of v1's CLAUDE.md),
+`T-N` is an item of hist/BACKLOG_STATUS.md, and `spec` is another part of v1's CLAUDE.md. Numbers are
+v1's starting values; they live in one config module.
+
+## Conventions
+
+- Instants are stored in UTC. Local dates and weeks use the user's time zone (default America/New_York).
+- Distances are meters inside the app and miles in reports (1 mile = 1609.344 m).
+- Every inference records a confidence from 0 to 1 and its evidence: the rule IDs that fired and the
+  inputs they used.
+- User answers live in the vault, keyed to source facts (an order, a time range, a place), never to
+  computed IDs. They always win over computed values.
+
+## SRC — Reading sources
+
+Formats: docs/spec/SOURCES.md.
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| SRC-01 | Timeline: read `semanticSegments`; a segment's kind is the key it carries (`visit`, `activity`, `timelinePath`). Reject unknown formats with a clear message. | parser/google_timeline.py |
+| SRC-02 | Coordinates `"LAT°, LNG°"` parse to numbers with range checks; an invalid value skips the item with a warning. | parser |
+| SRC-03 | DoorDash: only `Order Delivered` rows. Each row gives a pickup event (pickup time, store name as-is) and a delivery event (delivery time), linked as one order. Rows missing either time are skipped with a warning. | parser/doordash.py |
+| SRC-04 | Identical events (same type, time and store) collapse into one. | Stage 1 |
+| SRC-05 | Every event and point keeps its origin (file plus row or index) for the audit trail. | `dd_events.csv_row` |
+| SRC-06 | Dashcam: format defined from the first sample (D-09). | — |
+| SRC-07 | Importing overlapping files of the same source never double-counts. *Open:* how an overlap is resolved (for example, the newer file replaces the overlapping time range). | incremental import |
+
+## SEG — Stops and trips
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| SEG-01 | The timeline is an alternating sequence stop → trip → stop. Every instant between the first and the last data point belongs to exactly one stop or one trip: no gaps, no overlaps, no trip without both stops. It is built correctly once and tested as an invariant. | replaces Stages 5.3, 5.685, 5.69, 5.695, 6.35 |
+| SEG-02 | Google visits are stop candidates and activities are trip candidates. A trip's waypoints are the `timelinePath` points inside its time range. | Stages 2, 4, 5 |
+| SEG-03 | Two consecutive stops at different places with no activity between them are joined by a gap trip whose route is unknown (DIST-06). | spec, GPS gaps |
+| SEG-04 | Consecutive stops at the same place merge into one when only noise or missing data separates them (for example, the phone was off at home). | Stages 5.3, 5.64 (T6.96), 6.35 (T6.20) |
+| SEG-05 | Short non-drive movement (under 5 min and 500 m) belongs to the stop: walking from the parking lot, walking between neighboring restaurants. A walk that starts and ends at the same known place with no order activity nearby (an evening walk from home) is absorbed too. | Stages 5.5, 5.6, 5.61 |
+| SEG-06 | Lost movement: consecutive raw points 10 min or more and 1.0 mile or more apart mean the driver moved. A drive trip with an unknown route is created and sent to review. | Stage 5.2 |
+| SEG-07 | A long trip that contains a stationary period becomes trip → stop → trip. *Open:* dwell thresholds; verify v1's values. | Stages 6.4, 6.45 |
+| SEG-08 | A round trip that Google fused into one activity is split at the far point when a dwell is found there. | Stage 6.1 |
+| SEG-09 | Movement type: `IN_PASSENGER_VEHICLE` → drive; `WALKING`, `ON_FOOT` → walk; `CYCLING` → cycle; anything else → other; `taxi` only by the user. Only drive trips get a category and count toward miles and the odometer. | spec, movement types |
+| SEG-10 | A stop's type follows from evidence in this order: user answer, home (LOC-01), attached pickups (venue stop), attached deliveries (customer stop), a labeled place (LOC-02, LOC-04, LOC-05), otherwise unknown. A stop can be both a venue stop and a customer stop. | Stages 4, 5.67 |
+
+## EVT — Attaching order events
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| EVT-01 | An event attaches to the stop whose time range contains it. A stop holds any number of pickups and deliveries from any number of venues; there are no combined "A + B" names. | replaces Stage 5.5 naming |
+| EVT-02 | An event inside a trip (Google missed the stop) splits the trip at the event time. The new stop's position is interpolated between the bracketing waypoints and the distance is divided by DIST-05. Review when the interpolation spans a waypoint gap of more than 5 min. | spec, splitting; Stage 5.63 |
+| EVT-03 | An event just outside a stop (within a small tolerance of its arrival or departure) attaches to that stop rather than splitting the neighboring trip. *Open:* the tolerance. | Stage 5.62 |
+| EVT-04 | Orders are never merged across trips. Pickup and delivery pair by their CSV row; orders in hand are tracked first in, first out. | spec, active pickups |
+| EVT-05 | A pickup confirmed after arrival at the restaurant belongs to that stop. | Stage 5.68 |
+| EVT-06 | Two consecutive events of the same type less than 3 min apart at different stops go to review (possible data error). | spec, review list |
+
+## SES — Dash sessions
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| SES-01 | A session runs from a pickup to the last delivery before a gap of more than 180 min until the next pickup. | spec, sessions |
+| SES-02 | A visit home between orders ends the session, however short, unless an order was in hand on arrival or an order event happened during the visit. | T6.84 |
+| SES-03 | Commute trips lie outside sessions and take their context from the adjacent session within 180 min. | spec, sessions |
+| SES-04 | Amazon Flex blocks come from user marks (FLX-01), not from order events. | new |
+
+## CLS — Categories of drive trips
+
+| Category | Deductible | Meaning |
+| --- | --- | --- |
+| `to_pickup` | yes | Driving to a pickup |
+| `delivery` | yes | Driving with an order in hand |
+| `between_orders` | yes | After a delivery, before the next pickup, session active |
+| `commute_to_dash` | no | Home to the first pickup of a session |
+| `commute_from_dash` | no | Last delivery of a session to home |
+| `personal` | no | No order context, or a mid-session trip home |
+| `cancelled_order` | review | Driving to a venue with no order event |
+| `unknown` | review | Cannot decide |
+
+Rules apply in this order and the first match wins. The order differs from v1's numbering for clarity;
+the architect confirms equivalence on golden data.
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| CLS-01 | `commute_to_dash`: starts at home and ends at the first pickup of a session (no earlier pickup in that session). | Rule 4 |
+| CLS-02 | `to_pickup`: ends at a stop with a pickup. | Rule 1 |
+| CLS-03 | `delivery`: an order is in hand during the trip and the trip does not end at home. | Rules 2, 2b |
+| CLS-04 | `between_orders`: starts at a delivery stop with no order in hand, does not end at home, and the next event in the session is a pickup within 180 min. | Rules 3, 3b |
+| CLS-05 | `commute_from_dash`: ends at home after the last delivery of a session. | Rule 5 |
+| CLS-06 | `personal` + review: ends at home while the session continues (mid-session detour). Exception: a delivery happens at home with an order in hand (delivering to a neighbor or tenant): `delivery` + review. *Open:* v1 classified restaurant → home with an order in hand as `delivery` without review, because Rule 2 runs before Rule 6; this draft sends it to review. | Rule 6, delivery to home address |
+| CLS-07 | `cancelled_order` + review: no order in hand, ends at a stop of under 20 min near a known venue, and an order event exists within 3 h. No review when order events occur within 15 min before the start and within 15 min after the end and the destination is not home. | Rule 7 |
+| CLS-08 | `personal`, no review: no order event within 3 h before or after the trip. | Rule 8 |
+| CLS-09 | `unknown` + review: everything else, for example an order event within 3 h but no session context. | Rules 9, 10 |
+| CLS-10 | Follow-up pass: an `unknown` or home-detour `personal` trip immediately followed by `commute_to_dash` becomes `personal` without review; a `cancelled_order` trip there keeps its category but loses review. Any of them immediately preceded by `commute_from_dash` loses review. | Stage 5.65 |
+| CLS-11 | Walk, cycle, other and taxi trips get no category and count toward neither deductible miles nor the odometer. Taxi distance is shown for reference only. | spec |
+| CLS-12 | Trips inside an Amazon Flex block get Flex categories. *Open:* which Flex trips are deductible (FLX-03). | new (D-09) |
+| CLS-13 | A user answer replaces the computed category, and recomputation never changes it. | `user_override` |
+
+## VEN — Venues
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| VEN-01 | The venue registry is learned from confirmed pickups. A pickup whose time falls strictly inside a real Google visit (not home) makes the visit's position an observation for that store. Center: mean of the observations; radius: distance to the farthest one; the radius never shrinks. An observation that would grow the circle past 5 km is not folded in. | Stage 2.5, T6.85, T6.78 |
+| VEN-02 | Only positions from real visits are observations. Positions interpolated from order times never move a venue. | spec, honest GPS |
+| VEN-03 | Outliers are dropped by a leave-one-out test: farther than max(2000 m, 2 × the radius of the other observations). Interpolated venue stops of a store with 3 or more observations move to its learned center. | Stage 5.7 |
+| VEN-04 | A pickup stop farther than max(radius, 200 m) + 150 m from its store's circle, once the store has 3 or more observations, goes to review ("a different branch?"). The observation still counts. | spec, store mismatch |
+| VEN-05 | The store identifier is the full DoorDash `STORE_NAME`; the text in parentheses is never parsed into a key. | spec |
+| VEN-06 | Candidate venues for a stop: registry venues within a radius plus map venues within a radius (OpenStreetMap, or Google Places with the user's key), ranked by distance and visit history. They are shown as a list with confidence, never collapsed into one guess. Replaces plazas (D-01). | replaces Stages 6.2, 6.3 |
+| VEN-07 | The user can place a venue by hand; a manual position wins over learned ones. | T6.83 |
+
+## CAN — Cancelled orders and unexplained stops
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| CAN-01 | A stop during a session with no order event and at least one candidate venue (VEN-06): "possible cancelled order" with the candidate list, review. | spec, cancelled orders |
+| CAN-02 | Such a stop with no candidate venue: "unmatched stop during dash", review. | spec |
+| CAN-03 | No cancelled-order inference near a place the user labeled as work or home. | spec |
+| CAN-04 | Detour: a drive trip longer than 2.0 × the straight line between its stops and by more than 1000 m. A trip with an attached order only records the ratio. Otherwise, look for candidate venues near the point of maximum deviation: one found with no order event in the trip's window means a possible cancelled order (review); one found despite an order event is a data anomaly (review); none found and ratio above 2.5 means "large detour" (review); none found and ratio 2.0–2.5 is recorded only. | spec, detours; T6.4 |
+| CAN-05 | A venue stop longer than 2 h with no pickup is not treated as a venue stop: type unknown, review ("possible work or personal"). | spec, long stops |
+
+## DIST — Distances
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| DIST-01 | A trip's distance is Google's `distanceMeters` (matched to roads) unless DIST-02 or DIST-03 applies. | spec |
+| DIST-02 | If `distanceMeters` is under 10% of the waypoint path length (the round-trip displacement bug), use the waypoint path length. | `GOOGLE_DISTANCE_WP_RATIO_MIN` |
+| DIST-03 | A distance shorter than the straight line between the trip's stops is impossible: use the waypoint path padded with both stops, which can never be shorter than that line. | T6.88 |
+| DIST-04 | A substituted distance (DIST-02, DIST-03) goes to review unless it is well supported: at least 0.5 points per minute, at least 3 points, and a resulting ratio of at most 0.9 × 2.0. The note explaining the substitution is always kept. | T6.23, T6.99 |
+| DIST-05 | Splitting a trip (EVT-02, SEG-07) divides the trusted total by path fraction along the waypoints, and by time fraction only when the waypoints are too sparse. | T3.1 |
+| DIST-06 | A gap trip (SEG-03) or lost movement (SEG-06) uses a road route between its endpoints from the routing service where its policy allows (cached), otherwise the straight line. Always review. | spec, GPS gaps |
+| DIST-07 | Where the dashcam recorded a trip, its track can replace or check Google's. *Open:* decide after the first sample. | new (D-09) |
+| DIST-08 | A drive trip averaging under 2 mph is reported as a likely GPS artifact (diagnostic only). | `MIN_DRIVE_SPEED_MPH` |
+
+## LOC — Known places
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| LOC-01 | Home comes from Google `HOME` visits, radius 150 m. Fallback: clustering of night visits (23:00–07:00). | Stage 3 |
+| LOC-02 | Regular places: non-home places with 3 or more visits of 2 h or more, found by clustering. The user can label them (work and so on). | Stages 6, 2.75 |
+| LOC-03 | Place labels live in the vault, keyed by position and radius; they survive recomputation and apply to future imports. | Stage 2.75, T6.54 |
+| LOC-04 | Gas stations are learned only from the user's tags (radius at least 120 m, plus 150 m tolerance). A stop inside a learned circle gets a suggestion, never an automatic type. | T6.28, T6.29, Stage 6.5 |
+| LOC-05 | The Amazon Flex station is a place the user labels. | new (D-09) |
+| LOC-06 | No registry of customer locations. *Open:* how the log describes delivery destinations (for example "DoorDash customer" plus the city). | spec, customer locations |
+
+## FLX — Amazon Flex
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| FLX-01 | The user marks Flex blocks in bulk: several trips or a whole time range at once. Drive trips inside become Flex trips. Marks live in the vault. | new (D-09) |
+| FLX-02 | The app suggests blocks from a visit to the Flex station followed by a run of short stops; the user confirms. | new (D-09) |
+| FLX-03 | *Open:* which Flex trips are deductible (for example the drive to the station), mirroring the DoorDash commute rules. | DECISIONS, open questions |
+
+## REV — Review queue
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| REV-01 | Anything with confidence below 0.65 goes to review. | `REVIEW_CONFIDENCE_THRESHOLD` |
+| REV-02 | Also to review: a drive of more than 90 min with no order event nearby, an unknown stop type that changes a category, and every review case named in the rules above. | spec, review list |
+| REV-03 | *Open:* v1's specification flags detours with a ratio above 1.6 and no venue found, while v1's code (classifier/detour.py) uses 2.5. CAN-04 follows the code. | spec vs code |
+| REV-04 | Confident isolated personal trips (CLS-08) never go to review. | spec |
+| REV-05 | Each review item asks one question in plain words, shows the evidence and offers one-tap answers. Answers are stored in the vault. | new |
+| REV-06 | Items visible on screen can be approved in bulk. | spec, review queue |
+
+## OUT — Reports
+
+| ID | Rule | v1 |
+| --- | --- | --- |
+| OUT-01 | Odometer total: the distance of all drive trips in the period, whatever the category. Taxi, walk, cycle and other trips are excluded. | spec |
+| OUT-02 | Deductible miles: `to_pickup` + `delivery` + `between_orders`, plus Flex categories once FLX-03 is decided. | spec |
+| OUT-03 | Business-use share: deductible miles divided by the odometer total. | spec |
+| OUT-04 | The rate depends on the trip's date, from a dated table: 2025, $0.70 per mile; 2026-01-01 to 2026-06-30, $0.725 (Notice 2026-10); 2026-07-01 to 2026-12-31, $0.76 (Announcement 2026-11, 2026-29 I.R.B. 49). A single rate per year, as in v1, is wrong for 2026. | `IRS_MILEAGE_RATE_2025` |
+| OUT-05 | IRS mileage log (CSV and PDF): date, destination, business purpose and miles for every business trip, plus totals by week and category, the odometer total and the business-use share. | spec, export; Pub. 463 ch. 5 |
+| OUT-06 | Every number in a report can be traced to its trips and to the rules that produced them. | new |
+| OUT-07 | Taxi trips are listed separately as a count, not as miles. | spec |
+| OUT-08 | Days and weeks are bucketed by local date in the user's time zone. | weekly summary |

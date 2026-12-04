@@ -1,0 +1,39 @@
+name: Feature gate
+
+# Bug gate from docs/WORKFLOW.md: while any open issue is labeled `bug` together with `P0` or `P1`,
+# pull requests labeled `feature` fail this check and cannot be merged (main requires it).
+# Limitation: the check is evaluated on pull request events. If a P0/P1 bug is filed after a feature
+# PR went green, re-run this check (or push to the PR) before merging; the coordinator does this.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Block feature work while P0/P1 bugs are open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          IS_FEATURE: ${{ contains(github.event.pull_request.labels.*.name, 'feature') }}
+        run: |
+          if [ "$IS_FEATURE" != "true" ]; then
+            echo "Not labeled 'feature' - gate passes."
+            exit 0
+          fi
+          blockers=$(gh issue list -R "$REPO" --state open --label bug --limit 200 --json number,title,labels \
+            --jq '.[] | select(any(.labels[]; .name == "P0" or .name == "P1")) | "#\(.number) \(.title)"')
+          if [ -n "$blockers" ]; then
+            echo "::error::Feature work is frozen until these bugs are fixed:"
+            echo "$blockers"
+            exit 1
+          fi
+          echo "No open P0/P1 bugs - gate passes."

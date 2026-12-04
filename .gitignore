@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+*.local
+.env
+.env.*
+.DS_Store
+
+# This repository is public. Real data never lives here: keep exports outside the repo,
+# or in data/ (ignored) during local experiments. See CLAUDE.md, hard rule 1.
+data/
+*.db
+*.sqlite
+*.sqlite3
+Timeline*.json
+*.csv
+!tests/fixtures/synthetic/**/*.csv

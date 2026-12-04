@@ -1,0 +1,59 @@
+# Roadmap
+
+Six phases. A phase ends only when its gate passes. Status is updated by the coordinator.
+
+## Phase 0 — Setup
+
+- [x] Repository scaffold: Vite, React, TypeScript, Vitest; CI; Pages deploy; labels; bug gate
+- [x] CLAUDE.md, subagents, workflow, decisions, architecture
+- [ ] Repository settings by Kirill: Pages source, branch ruleset for `main`, auto-merge, review secret
+- [ ] First green CI run and first Pages deploy
+
+**Gate:** CI green on `main`, `main` protected, the placeholder page is live.
+
+## Phase 1 — Specification
+
+- [x] First draft of docs/spec/SOURCES.md, RULES.md and LEGACY_MAP.md from v1 (CLAUDE.md, engine stages)
+- [ ] Architect verifies every rule against v1 code and tests; maps all remaining v1 task numbers
+- [ ] Synthetic fixtures for each rule family
+- [ ] Private fixtures repository with golden datasets: fresh exports plus v1's results and Kirill's
+      manual corrections from `mileage.db`
+- [ ] Vault import format for v1's expensive data (`mileage_persistent.db`, geocoding cache, store
+      locations, place labels)
+- [ ] Dashcam format documented from the first sample (D-09)
+
+**Gate:** Kirill approves the spec and the open questions in docs/DECISIONS.md.
+
+## Phase 2 — Core
+
+- [ ] Parsers: Timeline, DoorDash, dashcam
+- [ ] Segmentation into stop → trip → stop with the invariant tested
+- [ ] Event attachment, sessions, classification, distances
+- [ ] Golden comparison against v1 with every difference explained
+
+**Gate:** all differences from v1 on golden datasets are explained as fixes or agreed changes.
+
+## Phase 3 — App
+
+- [ ] Storage: SQLite on OPFS, vault, export and import
+- [ ] Import screen, day view with map, review queue, report and export
+- [ ] Amazon Flex bulk marking (D-09)
+- [ ] PWA install and offline use
+
+**Gate:** Kirill runs the full cycle on his own data in the browser.
+
+## Phase 4 — Maps and AI
+
+- [ ] Shared external-service client with rate limits and cache
+- [ ] Candidate venues for unexplained stops; venue lookup
+- [ ] Assistant tools, chat window, subscription bridge, BYOK adapter (D-06)
+
+**Gate:** external requests are cached and stay within the services' policies.
+
+## Phase 5 — Polish
+
+- [ ] Maximum automation; Kirill labels the remainder
+- [ ] Final mileage log for the tax year
+- [ ] From here on, user data is preserved with migrations
+
+**Finish:** the mileage log for the year is ready.

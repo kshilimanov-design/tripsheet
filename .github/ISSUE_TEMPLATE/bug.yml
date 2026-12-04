@@ -1,0 +1,38 @@
+name: Bug
+description: A wrong result, a crash, or a broken flow
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is public. Do not paste real addresses, coordinates, store visits or exports here.
+        Describe the day and the place in general terms; the data stays in your browser.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What the app showed or did.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: The agent who triages this adds the matching P0/P1/P2 label.
+      options:
+        - P0 - wrong deduction numbers, data loss or security
+        - P1 - wrong classification or broken main flow
+        - P2 - minor
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where to look
+      description: Screen, date range, rule ID if known, fixture name if it reproduces in tests.
