@@ -20,7 +20,7 @@ Six phases. A phase ends only when its gate passes. Status is updated by the coo
       manual corrections from `mileage.db`
 - [ ] Vault import format for v1's expensive data (`mileage_persistent.db`, geocoding cache, store
       locations, place labels)
-- [ ] Dashcam format documented from the first sample (D-09)
+- [x] Dashcam format documented from the first sample (D-09): SRC-06, SRC-08, DIST-07
 
 **Gate:** Kirill approves the spec and the open questions in docs/DECISIONS.md.
 
