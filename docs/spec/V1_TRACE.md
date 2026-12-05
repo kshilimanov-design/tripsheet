@@ -22,7 +22,7 @@ Verdicts:
 | SRC-04 | CHANGED (whole order rows, not single events: v1 lost one of two stacked orders with the same pickup time and store) | classifier/sessions.py:515-607; db.py:466-467 | test_incremental_import::test_stacked_pickups_identical_timestamp_no_silent_event_loss, ::test_reimport_same_file_is_noop |
 | SRC-05 | MATCH (DoorDash; Timeline origin is new) | parser/doordash.py:93 `csv_row` | none |
 | SRC-06 | NEW | none | none |
-| SRC-07 | OPEN (Timeline, Q3); DoorDash part CORRECTED | classifier/engine.py:104-178 `_resolve_import_boundary`, :356-418; classifier/sessions.py:515-607 | test_incremental_import::test_reimport_superset_csv_adds_only_new_rows, ::test_straddling_segment_kept_and_warned |
+| SRC-07 | CHANGED (Timeline by D-25; v1 kept the older import); DoorDash part CORRECTED | classifier/engine.py:104-178 `_resolve_import_boundary`, :356-418; classifier/sessions.py:515-607 | test_incremental_import::test_reimport_superset_csv_adds_only_new_rows, ::test_straddling_segment_kept_and_warned |
 | SRC-08 | NEW | none | none |
 
 ## SEG
@@ -68,10 +68,10 @@ Verdicts:
 | --- | --- | --- | --- |
 | CLS-01 | CORRECTED | classifier/rules.py:322-346 (Rule 4) | test_classifier::test_classify_commute_to_dash_intermediate_stop_still_commute, ::test_classify_commute_to_dash_large_pregap_is_personal |
 | CLS-02 | CORRECTED (absorbs EVT-05) | classifier/rules.py:193-217 (Rule 1) | test_classifier::test_classify_to_pickup, ::test_classify_restaurant_to_restaurant_uses_next_event_pickup |
-| CLS-03 | CORRECTED | classifier/rules.py:219-256 (Rules 2, 2b) | test_classifier::test_classify_rule2b_extends_to_unknown_origin, ::test_classify_gas_station_both_surrounding_legs_deductible |
+| CLS-03 | CHANGED (D-26: any origin, home included; v1 gave `unknown` + review from home or labeled places) | classifier/rules.py:219-256 (Rules 2, 2b) | test_classifier::test_classify_rule2b_extends_to_unknown_origin, ::test_classify_gas_station_both_surrounding_legs_deductible |
 | CLS-04 | CORRECTED (Rule 3 extended dropped) | classifier/rules.py:258-306 (Rule 3) | test_classifier::test_classify_between_orders, ::test_classify_rule3_requires_empty_stack |
 | CLS-05 | MATCH | classifier/rules.py:348-358 (Rule 5) | test_classifier::test_classify_commute_from_dash |
-| CLS-06 | OPEN (Q1); exception MATCH | classifier/rules.py:219-233, :360-367; activity.py:683-708 | test_classifier::test_classify_personal_mid_dash, ::test_delivery_to_long_home_stay_keeps_home_type_and_delivery_leg |
+| CLS-06 | CHANGED (D-26: with an order in hand the trip is `delivery` by CLS-03) | classifier/rules.py:219-233, :360-367; activity.py:683-708 | test_classifier::test_classify_personal_mid_dash, ::test_delivery_to_long_home_stay_keeps_home_type_and_delivery_leg |
 | CLS-07 | CORRECTED (trip duration, not stop) | classifier/rules.py:387-431 (Rule 7); location.py:24; activity.py:676-681 | test_classifier::test_classify_cancelled_order_uses_bounding_circle_radius, ::test_bracket_boundary_14min_both_sides_auto_approved |
 | CLS-08 | MATCH | classifier/rules.py:433-452 (Rule 8) | test_classifier::test_classify_personal_by_isolation_no_events |
 | CLS-09 | MATCH | classifier/rules.py:453-470 | none |
@@ -125,7 +125,7 @@ Verdicts:
 | LOC-03 | CORRECTED | classifier/location_models.py:32-44, :80-88; config.py:106 | test_classifier::test_regular_location_label_available_on_first_reimport_after_wipe |
 | LOC-04 | MATCH | classifier/location.py:480-570; final_polish.py (Stage 6.5); config.py:311 | test_post_processing::test_suggest_gas_station_stops_flags_ambiguous_unknown_stop |
 | LOC-05 | NEW | none | none |
-| LOC-06 | OPEN (Q2); "no registry" MATCH | v1 CLAUDE.md:1084-1086; app.py:1626-1640 | none |
+| LOC-06 | CHANGED (D-27: city and neighborhood; v1 wrote `customer`); "no registry" MATCH | v1 CLAUDE.md:1084-1086; app.py:1626-1640 | none |
 
 ## FLX
 
@@ -170,7 +170,7 @@ Redesigned in docs/design/0001-vehicles-odometer.md; the v1 tables are the start
 | OUT-02 | MATCH (Flex categories NEW) | config.py:326 | test_db::test_get_summary_deductible_classification |
 | OUT-03 | CHANGED (odometer denominator, D-24) | db.py:1311 | none |
 | OUT-04 | CHANGED (dated rates; v1 used one 2025 rate for every date) | config.py:3 | none |
-| OUT-05 | OPEN (Q2) | app.py:1582-1660 (CSV), :1678 (PDF) | test_api::test_export_csv_includes_needs_review_column_with_correct_per_row_values, ::test_export_pdf_stats_section_includes_needs_review_caveat_when_nonzero |
+| OUT-05 | CHANGED (D-27: business trips only, none in review; v1 listed every drive) | app.py:1582-1660 (CSV), :1678 (PDF) | test_api::test_export_csv_includes_needs_review_column_with_correct_per_row_values, ::test_export_pdf_stats_section_includes_needs_review_caveat_when_nonzero |
 | OUT-06 | NEW | none | none |
 | OUT-07 | MATCH | db.py:1313-1318 | test_db::test_get_summary_taxi_counted_separately |
 | OUT-08 | CORRECTED (ISO weeks) | application/summary.py:48; config.py:4 | test_api::test_summary_weekly_buckets_by_local_week_not_raw_utc_week |

@@ -29,6 +29,9 @@ Decisions agreed with Kirill. Agents do not reopen them silently: propose a chan
 | D-22 | Two business-mile figures. The primary figure, used in every total, the deduction and the IRS log, is the miles the evidence measured: each trip's distance from the DIST rules. Next to it the report shows an odometer-adjusted figure for all trips, dashcam ones included: within each interval between odometer readings, business miles scaled by the interval's odometer miles over its measured drive miles. Kirill decides with his tax preparer which one to file. A trip not fully covered by the dashcam offers a button that asks a routing service for the trip's length on real roads through its recorded points; the user may accept that distance, which then counts in the primary figure as user-confirmed evidence (issue #19). Dashcam-covered trips keep the track distance (D-19). Rules: OUT-02, OUT-05, OUT-09, DIST-09. | Accepted 2026-12-05 (issue #10) |
 | D-23 | Amazon Flex follows the same rules as DoorDash, so driving inside a Flex block is business. Driving from home to the Flex station is a commute, not deductible, and so is driving home after the block. A drive straight from the last DoorDash delivery to the Flex station, or straight from the end of a Flex block to the first DoorDash pickup, with no stop in between, is business. Flex blocks come only from the user's marks (D-09). Rules: FLX-03, CLS-12, OUT-02. | Accepted 2026-12-05 (issue #21) |
 | D-24 | Odometer readings and per-vehicle totals. (1) The business-use share uses the odometer total wherever odometer readings exist, so the IRS log and Form 4562 Part V agree; the GPS-measured drive total is only a last resort for a period with no readings, flagged. (2) The odometer-adjusted alternative scales commuting miles by the same interval factors as business miles. (3) An odometer interval whose extra miles are known not to be the driver's (answered "explained", for example someone else drove, or spanning a gap between the vehicle's in-use periods) uses factor 1; an interval still in reconciliation review keeps its factor and the adjusted figure is marked provisional. Kirill knows nobody else drove his car, but the question stays useful. Rules: OUT-03, OUT-09, OUT-10, VEH-09. | Accepted 2026-12-05 (issue #5) |
+| D-25 | Overlapping Timeline exports. Trips from all files are compared over the time they share, not by whole days. Time only one file covers comes from it. Where files agree, the latest import wins. Where they conflict, the file that agrees better with DoorDash and the dashcam wins, so the result is the best coverage. When that is not clear, the user is asked which file's trips are correct. Rule: SRC-07. | Accepted 2026-12-05 (issue #7) |
+| D-26 | Every drive with a DoorDash order in hand, between its pickup and its delivery, is a business delivery, whatever its origin or destination. DoorDash exports no cancelled orders, so every pickup is delivered. A stop at home on the way is fine; a significant detour to get home goes to review. Rules: CLS-03, CLS-06. | Accepted 2026-12-05 (issue #7) |
+| D-27 | The IRS log is viewed in the app and exported to a file. It lists only trips that are clearly business: trips still in review never appear in it. A delivery's destination is "DoorDash customer, city, neighborhood" from the map, never a street address. Purposes are plain words. Rules: LOC-06, OUT-05. | Accepted 2026-12-05 (issue #7) |
 
 ## Why D-11
 
@@ -38,15 +41,4 @@ stay out of a public repository. Unit tests use small invented scenarios instead
 
 ## Open questions for Kirill
 
-Asked in issue #7; until answered, the affected cases go to the review queue with the question as the note.
-
-- Q1 (CLS-06): a trip from the restaurant straight home with an order in hand. A: `delivery`, no review
-  (v1); B: like any trip home, `personal` + review, or `delivery` + review when the delivery is at home
-  (recommended); C: always `delivery` + review.
-- Q2 (LOC-06, OUT-05): what the IRS log shows per trip. Destination "DoorDash customer" (A), plus the city
-  from OpenStreetMap cached per ~1 km cell (B, recommended), or plus the ZIP (C); purpose in plain words;
-  business trips only plus a separate full trip export (recommended) or every drive; trips still in review
-  included and marked with a count (recommended), left out, or blocking the export.
-- Q3 (SRC-07): two Timeline exports covering the same days. A: the newer import wins for the shared days,
-  each keeps its own extra days (recommended); B: the older wins (v1); C: a union of identical segments
-  only.
+None at the moment.
