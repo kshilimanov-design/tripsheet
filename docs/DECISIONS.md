@@ -27,6 +27,7 @@ Decisions agreed with Kirill. Agents do not reopen them silently: propose a chan
 | D-20 | English only in the repository and on GitHub: files, commits, branches, issues, pull requests, comments and labels. Russian only in chat with Kirill. CI rejects Cyrillic in tracked files and in pull request titles and descriptions. | Accepted 2026-12-04 |
 | D-21 | The app's interface is in English, like the repository and the IRS mileage log. | Accepted 2026-12-04 (issue #12) |
 | D-22 | Two business-mile figures. The primary figure, used in every total, the deduction and the IRS log, is the miles the evidence measured: each trip's distance from the DIST rules. Next to it the report shows an odometer-adjusted figure for all trips, dashcam ones included: within each interval between odometer readings, business miles scaled by the interval's odometer miles over its measured drive miles. Kirill decides with his tax preparer which one to file. A trip not fully covered by the dashcam offers a button that asks a routing service for the trip's length on real roads through its recorded points; the user may accept that distance, which then counts in the primary figure as user-confirmed evidence (issue #19). Dashcam-covered trips keep the track distance (D-19). Rules: OUT-02, OUT-05, OUT-09, DIST-09. | Accepted 2026-12-05 (issue #10) |
+| D-23 | Amazon Flex follows the same rules as DoorDash, so driving inside a Flex block is business. Driving from home to the Flex station is a commute, not deductible, and so is driving home after the block. A drive straight from the last DoorDash delivery to the Flex station, or straight from the end of a Flex block to the first DoorDash pickup, with no stop in between, is business. Flex blocks come only from the user's marks (D-09). Rules: FLX-03, CLS-12, OUT-02. | Accepted 2026-12-05 (issue #21) |
 
 ## Why D-11
 
@@ -36,5 +37,4 @@ stay out of a public repository. Unit tests use small invented scenarios instead
 
 ## Open questions for Kirill
 
-- Amazon Flex tax treatment: which Flex trips are deductible (for example the drive to the station),
-  to mirror the DoorDash commute rules.
+None at the moment.

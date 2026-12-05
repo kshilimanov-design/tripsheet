@@ -6,10 +6,10 @@ Six phases. A phase ends only when its gate passes. Status is updated by the coo
 
 - [x] Repository scaffold: Vite, React, TypeScript, Vitest; CI; Pages deploy; labels; bug gate
 - [x] CLAUDE.md, subagents, workflow, decisions, architecture
-- [ ] Repository settings by Kirill: Pages source, branch ruleset for `main`, auto-merge, review secret
-- [ ] First green CI run and first Pages deploy
+- [x] Repository settings by Kirill: Pages source, branch ruleset for `main`, auto-merge, review secret
+- [x] First green CI run and first Pages deploy
 
-**Gate:** CI green on `main`, `main` protected, the placeholder page is live.
+**Gate:** CI green on `main`, `main` protected, the placeholder page is live. Passed 2026-12-05.
 
 ## Phase 1 — Specification
 
