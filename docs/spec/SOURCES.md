@@ -48,9 +48,10 @@ Columns: `ORDER_CREATED_TIME`, `ACTUAL_PICKUP_TIME`, `ACTUAL_DELIVERY_TIME`, `ST
 - `STORE_NAME` is used as-is as the store identifier, for example `Chain Name (01234)`, `Name (City)` or
   `Name`. The text in parentheses is often a city or a street shared by many unrelated restaurants, so it
   is never parsed into a key (VEN-05).
-- Rows missing either time are skipped with a warning; identical events are collapsed (SRC-04).
+- Rows with a missing or unparsable time, with delivery not after pickup, or with more than 24 h between
+  them are skipped with a warning (SRC-03); identical order rows are collapsed (SRC-04).
 - The pickup time is when the driver confirms the pickup in the app, so it can come well after arrival at
-  the restaurant (EVT-05).
+  the restaurant (CLS-02).
 
 ## Dashcam GPS (70mai A810S)
 
@@ -119,9 +120,8 @@ round-trips readings.
 
 ## Data carried over from v1 (one-time import into the vault)
 
-- `mileage_persistent.db` (v1 T6.54): gas stations and persistent labels.
-- `mileage.db`: labeled regular locations, store locations learned from pickups, the geocoding cache, and
-  Kirill's manual corrections (rows with `user_override = 1`). The corrections also become golden answers
-  in the private fixtures repository (D-11).
+Kirill's v1 databases hold no manual corrections (no rows with `user_override = 1`), and
+`mileage_persistent.db` (v1 T6.54) is empty. What is worth importing from `mileage.db` is the store
+locations learned from pickups and three labeled places.
 
-The mapping from v1 tables to vault records is a phase 1 task.
+The mapping from those v1 tables to vault records is a phase 1 task.
