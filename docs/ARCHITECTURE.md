@@ -58,7 +58,7 @@ Folders appear when the first code needs them; do not create empty structure ahe
 4. Enrichment: venues from the registry, the cache and map lookups (VEN, CAN rules).
 5. Sessions and classification: dash sessions, IRS category per drive trip, confidence, review queue
    (SES, CLS, REV rules).
-6. Reports: odometer total, business-use share, IRS mileage log CSV and PDF (OUT rules).
+6. Reports: drive total, business-use share, odometer-adjusted figure, IRS mileage log CSV and PDF (OUT rules).
 
 Every step is deterministic given its inputs. Each inference records the rule IDs that produced it.
 
@@ -71,7 +71,7 @@ Every host must also be allowed in the CSP (vite.config.ts).
 | --- | --- | --- |
 | [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) | Address for a stop | At most 1 request per second for the whole app; identify the app (User-Agent or Referer); show OSM attribution; cache results; no periodic bulk geocoding |
 | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) | Venues around a point | For regular use, under about 100 queries and 10 MB per day; identify the app |
-| [OSRM demo server](https://github.com/Project-OSRM/osrm-backend/wiki/API%20Usage%20Policy) | Route for a GPS gap | Demo service: no heavy use, may disappear without notice; check CORS from the browser |
+| [OSRM demo server](https://github.com/Project-OSRM/osrm-backend/wiki/API%20Usage%20Policy) | Route for a GPS gap (DIST-06); road distance of one trip on the user's request (DIST-09) | Demo service: no heavy use, may disappear without notice; check CORS from the browser. DIST-09 sends one request per button press, cached, never in bulk |
 | [OpenFreeMap](https://openfreemap.org) | Map tiles | Free, no key; keep OSM attribution |
 | Anthropic API (user's key) | In-app assistant | Direct browser calls need the `anthropic-dangerous-direct-browser-access: true` header; the key stays in the user's browser |
 
