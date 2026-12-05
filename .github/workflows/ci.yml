@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -27,6 +28,10 @@ jobs:
       - run: npm ci
       - name: No real data in the repository
         run: bash scripts/check-no-real-data.sh
+      - name: English only
+        run: bash scripts/check-english.sh
+        env:
+          PR_TEXT: ${{ github.event.pull_request.title }} ${{ github.event.pull_request.body }}
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

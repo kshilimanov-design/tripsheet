@@ -6,7 +6,7 @@ How the agent team turns Kirill's requests into merged, deployed changes.
 
 | Role | Where it runs | Model | Responsibility |
 | --- | --- | --- | --- |
-| Coordinator | Claude Code project (or a cloud session) | Opus | Keeps the backlog in GitHub issues, splits work, starts threads, enforces the bug gate, reports to Kirill |
+| Coordinator | The session Kirill is talking to | Opus | Triages issues, keeps the backlog in GitHub issues, picks the next task, enforces the bug gate, reports to Kirill |
 | architect | Subagent | Opus | Design notes before code; RULES.md and LEGACY_MAP.md |
 | implementer | Subagent | Sonnet | Code and tests for a settled task |
 | reviewer | Subagent + Claude review in CI | Opus | Verdict on every diff; weekly sanity sweep |
@@ -25,9 +25,22 @@ hooks or permission rules from .claude/settings.json, so anything mandatory live
   P2: minor.
 - `needs-decision`: agents stop and wait for Kirill.
 
+## Where tasks come from
+
+- **Kirill** describes a task or a bug in a chat with an agent, in Russian, and the agent files the issue
+  in English. He can also file one from the GitHub app; the agent that picks it up rewrites it in English.
+- **The coordinator** turns a roadmap phase into issues when the previous phase's gate passes.
+- **Agents during work.** The reviewer and the security auditor file the bugs they find, the architect
+  splits a large task into follow-up issues, and anyone who finds a problem outside the current task files
+  an issue instead of fixing it in the same PR.
+- **Dependabot** opens dependency update PRs, labeled `chore`.
+
+GitHub numbers issues and pull requests in one sequence, so issue numbers skip those taken by PRs.
+
 ## A task from start to merge
 
-1. **Issue.** Kirill or the coordinator files it using the Task or Bug template. Bugs get a priority label.
+1. **Issue.** Filed from one of the sources above, using the Task or Bug template. Bugs get a priority
+   label.
 2. **Triage.** The coordinator checks the bug gate, adds labels, and decides whether design is needed.
 3. **Design** (non-trivial tasks): the architect writes docs/design/NNNN-title.md and updates RULES.md.
    Anything that changes user-visible behavior or a decision goes to Kirill as `needs-decision`.
@@ -40,6 +53,28 @@ hooks or permission rules from .claude/settings.json, so anything mandatory live
    Pages deploys main automatically.
 8. **Check on real data.** For anything user-visible, the coordinator tells Kirill what to look at in
    the deployed app, in Russian, in two or three sentences.
+
+## Taking the next task
+
+Each task runs in a fresh session, so stale context from earlier tasks costs nothing. Follow-ups on the
+same PR stay in its session. When Kirill asks for "the next task" without naming one, act as the
+coordinator:
+
+1. **Triage first.** Give every open issue that has no type label one, give every `bug` without a
+   priority its `P` label (a Bug form's Priority answer), and rewrite Russian issues in English.
+2. **Take the first that exists**, skipping issues that are assigned or have an open PR, and assign the
+   one you take:
+   - an issue labeled `bug` with `P0` or `P1`, highest priority first;
+   - an open Dependabot PR: reviewer and security-auditor (D-08), then merge or close it;
+   - the oldest other open issue not labeled `needs-decision`.
+3. **Nothing left:** check the current phase's gate in docs/ROADMAP.md. If it passed, file the next
+   phase's issues; otherwise tell Kirill what it is waiting for.
+
+Say in one line which task you took and why. When its PR is merged, tell Kirill what to check, if
+anything, which task comes next, and which `needs-decision` questions are still waiting for him.
+
+In cloud sessions `gh issue` and `gh pr` fail because they use GraphQL; use REST through `gh api`,
+for example `gh api 'repos/kshilimanov-design/tripsheet/issues?state=open'`.
 
 ## Bug gate
 
@@ -55,11 +90,14 @@ hooks or permission rules from .claude/settings.json, so anything mandatory live
 | --- | --- | --- | --- |
 | Security audit | Weekly | security-auditor, as a scheduled cloud task | Issues labeled `security` |
 | Sanity sweep | Weekly | reviewer | Issues for drift, dead code, growing complexity |
-| Dependency updates | Weekly | Dependabot, then reviewer | PRs labeled `chore` |
+| Dependency updates | Weekly | Dependabot, then reviewer and security-auditor (D-08) | PRs labeled `chore` |
 
 ## Talking to Kirill
 
-- In Russian, short, decision first. Options with a recommendation when a choice is needed.
+- In the chat: Russian, short, decision first. Options with a recommendation when a choice is needed.
+- On GitHub: English only (CLAUDE.md rule 9). A question for Kirill goes in the issue in English and to
+  him in Russian in the chat. Record his answer in the issue in English and remove `needs-decision`;
+  sessions start fresh, so an answer kept only in a chat is lost.
 - Never paste real data into issues or PRs: they are public. Refer to "Tuesday's second dash" rather
   than addresses or coordinates.
 - He works from a phone: link the exact PR, issue or app screen.
