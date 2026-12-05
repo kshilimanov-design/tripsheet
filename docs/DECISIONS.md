@@ -15,7 +15,7 @@ Decisions agreed with Kirill. Agents do not reopen them silently: propose a chan
 | D-08 | Security audit weekly, plus a security review of PRs that touch rendering, storage, network, the AI assistant or dependencies. | Accepted 2026-12-04 |
 | D-09 | Extra sources now, not later. Dashcam GPS (70mai A810S): importer as soon as Kirill provides sample files. Amazon Flex: no data source; the user marks a series of trips as Amazon Flex in bulk, and the app suggests the series from visits to the Flex station. | Accepted 2026-12-04, changed by Kirill |
 | D-10 | Geocoding and venue lookup use OpenStreetMap services by default, within their usage policies. Google Places with the user's own key is optional. | Accepted 2026-12-04 |
-| D-11 | Golden datasets derived from real data live in a separate private repository, `tripsheet-fixtures`. CI reads it with a read-only token. This public repository holds only synthetic fixtures. | Proposed 2026-12-04, waiting for Kirill |
+| D-11 | Golden datasets derived from real data live in a separate private repository, `tripsheet-fixtures`. CI reads it with a read-only token. This public repository holds only synthetic fixtures. | Accepted 2026-12-04 (Kirill created the repository) |
 | D-12 | Three data layers: immutable raw sources, a persistent vault (expensive data: user labels, geocoding cache, venue registry, answers, settings) and a disposable working database. Only the vault needs migrations. | Accepted 2026-12-04 |
 | D-13 | Browser storage: official SQLite WASM build on OPFS with the `opfs-sahpool` VFS (works without COOP/COEP headers, which GitHub Pages cannot set). | Accepted 2026-12-04 |
 | D-14 | Map: MapLibre GL with OpenFreeMap tiles (no key, no request limits). | Accepted 2026-12-04 |
@@ -24,6 +24,7 @@ Decisions agreed with Kirill. Agents do not reopen them silently: propose a chan
 | D-17 | License: MIT. Anyone may use, change and redistribute the code; it comes without warranty. | Accepted 2026-12-04 |
 | D-18 | The repository uses SHA-256 object IDs (GitHub public preview since 2026-12-03), chosen by Kirill. Hashes are 64 hex characters. If a tool fails on them, report it in an issue instead of working around it. | Accepted 2026-12-04 |
 | D-19 | Dashcam data always takes priority for a drive trip's distance where the dashcam recorded the trip (about 0.97 of the odometer on real data, against about 0.85 for Timeline). Google's distance is still checked against it, and a clear discrepancy that GPS inaccuracy cannot explain goes to review. Timeline still gives stops, activities and trip boundaries. Rules: DIST-07, SRC-06. | Accepted 2026-12-04 (issue #6) |
+| D-20 | English only in the repository and on GitHub: files, commits, branches, issues, pull requests, comments and labels. Russian only in chat with Kirill. CI rejects Cyrillic in tracked files and in pull request titles and descriptions. | Accepted 2026-12-04 |
 
 ## Why D-11
 
@@ -33,6 +34,7 @@ stay out of a public repository. Unit tests use small invented scenarios instead
 
 ## Open questions for Kirill
 
-- UI language: English (as v1 and as the IRS export) or Russian.
+- UI language: English (as v1 and as the IRS export) or Russian. A Russian UI would need an exception
+  to D-20 and scripts/check-english.sh.
 - Amazon Flex tax treatment: which Flex trips are deductible (for example the drive to the station),
   to mirror the DoorDash commute rules.

@@ -37,6 +37,8 @@ npm run build       # production build into dist/
 npm run check       # typecheck + test + build; run before every push
 ```
 
+In cloud sessions `gh issue` and `gh pr` fail (they use GraphQL); use REST through `gh api`.
+
 ## Hard rules
 
 1. **No real data in this repository.** It is public. Never commit Timeline exports, DoorDash CSVs,
@@ -59,12 +61,20 @@ npm run check       # typecheck + test + build; run before every push
    never rendered as HTML (no `innerHTML`, no `dangerouslySetInnerHTML`). The in-app AI can only
    propose changes; the user accepts them.
 8. **Kirill decides what the product does.** If a task would change user-visible behavior or contradict
-   docs/DECISIONS.md, label the issue `needs-decision`, write the question in plain Russian with the
-   options and your recommendation, and stop. Code, commits and docs stay in English.
+   docs/DECISIONS.md, label the issue `needs-decision`, write the question in the issue with the
+   options and your recommendation, ask Kirill the same question in Russian in your chat with him,
+   and stop.
+9. **English only on GitHub.** Files, commit messages, branch names, issues, pull requests, comments
+   and labels are in English; Russian appears only in chat replies to Kirill. When Kirill writes an
+   issue or a comment in Russian, rewrite it in English when you pick it up, keeping his meaning.
+   CI rejects Cyrillic in tracked files and in pull request titles and descriptions
+   (scripts/check-english.sh).
 
 ## Workflow in short
 
 - Work comes from GitHub issues. Bugs carry `bug` plus `P0`, `P1` or `P2`; features carry `feature`.
+- One issue per session: Kirill starts a fresh session for each task. Asked for "the next task", pick
+  it as docs/WORKFLOW.md (Taking the next task) says.
 - **Bug gate**: while any open P0/P1 bug exists, do not start feature work. CI enforces it for PRs.
 - Non-trivial task: the `architect` subagent writes docs/design/NNNN-title.md before any code.
 - One task, one branch, one PR. Small commits, Conventional Commits (`feat:`, `fix:`, `docs:`,
