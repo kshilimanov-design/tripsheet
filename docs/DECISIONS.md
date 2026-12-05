@@ -25,6 +25,7 @@ Decisions agreed with Kirill. Agents do not reopen them silently: propose a chan
 | D-18 | The repository uses SHA-256 object IDs (GitHub public preview since 2026-12-03), chosen by Kirill. Hashes are 64 hex characters. If a tool fails on them, report it in an issue instead of working around it. | Accepted 2026-12-04 |
 | D-19 | Dashcam data always takes priority for a drive trip's distance where the dashcam recorded the trip (about 0.97 of the odometer on real data, against about 0.85 for Timeline). Google's distance is still checked against it, and a clear discrepancy that GPS inaccuracy cannot explain goes to review. Timeline still gives stops, activities and trip boundaries. Rules: DIST-07, SRC-06. | Accepted 2026-12-04 (issue #6) |
 | D-20 | English only in the repository and on GitHub: files, commits, branches, issues, pull requests, comments and labels. Russian only in chat with Kirill. CI rejects Cyrillic in tracked files and in pull request titles and descriptions. | Accepted 2026-12-04 |
+| D-21 | The app's interface is in English, like the repository and the IRS mileage log. | Accepted 2026-12-04 (issue #12) |
 
 ## Why D-11
 
@@ -34,7 +35,5 @@ stay out of a public repository. Unit tests use small invented scenarios instead
 
 ## Open questions for Kirill
 
-- UI language: English (as v1 and as the IRS export) or Russian. A Russian UI would need an exception
-  to D-20 and scripts/check-english.sh.
 - Amazon Flex tax treatment: which Flex trips are deductible (for example the drive to the station),
   to mirror the DoorDash commute rules.
