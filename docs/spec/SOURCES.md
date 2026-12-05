@@ -98,6 +98,25 @@ There is no export to read. Flex trips come from the user's marks: time ranges m
 blocks (FLX rules). The app can suggest blocks from visits to the place the user labeled as the Flex
 station.
 
+## Vehicles and odometer readings (entered by the user)
+
+Not a file import: the user types them into the app, and they live in the vault (VEH rules, design
+0001).
+
+- Vehicle: name, `owned` or `rented`, optional date placed in service, Part V answers (VEH-01). In-use
+  periods as local dates, last day included (VEH-02).
+- Odometer reading: vehicle, local date and time, miles as shown on the odometer (one decimal at
+  most), source `photo`, `service_record` or `manual`, optional note (VEH-05). The time is stored in
+  UTC. Every save runs the monotonic check (VEH-06).
+
+Good moments for a reading: January 1, the day a car is bought, sold, rented or returned, and every
+service visit (the invoice prints the odometer). Readings at both ends of a car's year make its total
+exact; otherwise the edge is estimated from GPS and flagged (VEH-07).
+
+v1 also had a CSV of readings (`vehicle,reading_time,miles,note,excluded`, keyed by vehicle label;
+db.py `export_odometer_readings_csv`). Tripsheet does not read it; the vault export already
+round-trips readings.
+
 ## Data carried over from v1 (one-time import into the vault)
 
 - `mileage_persistent.db` (v1 T6.54): gas stations and persistent labels.

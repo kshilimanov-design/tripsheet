@@ -37,4 +37,8 @@ stay out of a public repository. Unit tests use small invented scenarios instead
 
 ## Open questions for Kirill
 
-None at the moment.
+- Q1 (issue #5): does the business-use share use the odometer total where readings exist? See
+  [design 0001, section 8](design/0001-vehicles-odometer.md#8-open-questions).
+- Q2 (issue #5): does the alternative Part V row scale commuting miles too? Same section.
+- Q3 (issue #5): which factor does an "explained", in-review or gap-spanning odometer interval use in
+  the odometer-adjusted figure? Same section.

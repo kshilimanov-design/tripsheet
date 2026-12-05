@@ -87,6 +87,13 @@ each gets a rule ID, "dropped" with a reason, or "not applicable".
 | --- | --- |
 | Plazas, plaza stops, combined "A + B" store names | Dropped (D-01): candidate venue lists (VEN-06) and stops with many events (EVT-01) |
 | `user_override` columns on many tables | Answers in the vault keyed to source facts (CLS-13, REV-05) |
+| `vehicles` table (T8.1) | Vehicles in the vault (VEH-01), plus ownership and Part V answers |
+| `vehicle_ranges` table (T8.1) | In-use periods in local dates with an overlap default (VEH-02); trip vehicle by VEH-03, no-vehicle time by VEH-04 |
+| `legs.vehicle_id` manual override (T8.1) | Vault answer keyed to a time range (VEH-03 a), so it survives recomputation |
+| `odometer_readings` table (T8.2) | Readings in the vault (VEH-05) with a monotonic check (VEH-06); `excluded` becomes the "explained" answer of VEH-09 |
+| Odometer reconciliation (T8.2) | VEH-09, per vehicle (v1 summed every vehicle's legs in the window) |
+| Per-vehicle summary, "Unassigned" and "Ambiguous" buckets (T8.1) | OUT-10 rows and the "Unassigned" line (VEH-03 d, VEH-04) |
+| Odometer CSV import and export (T8.2) | Dropped: the vault export round-trips readings |
 | Repairing stops and legs after the fact | The SEG-01 invariant |
 | Geocoding cache, store locations, place labels, persistent DB | Vault (D-12) |
 | Flask API and import progress over SSE | Messages between the worker and the UI |
