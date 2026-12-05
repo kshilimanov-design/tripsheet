@@ -62,8 +62,11 @@ In cloud sessions `gh issue` and `gh pr` fail (they use GraphQL); use REST throu
    propose changes; the user accepts them.
 8. **Kirill decides what the product does.** If a task would change user-visible behavior or contradict
    docs/DECISIONS.md, label the issue `needs-decision`, write the question in the issue with the
-   options and your recommendation, ask Kirill the same question in Russian in your chat with him,
-   and stop.
+   options and your recommendation, and ask Kirill the same question in Russian in your chat with
+   him. Never guess the answer, but do not sit idle either: finish only what stays correct whichever
+   option he picks, and give the rest no default (where code must handle the case, send it to the
+   review queue with the question as the note). Write in the issue what is left, link your PR with
+   `Refs #N` instead of `Closes #N`, and keep the label.
 9. **English only on GitHub.** Files, commit messages, branch names, issues, pull requests, comments
    and labels are in English; Russian appears only in chat replies to Kirill. When Kirill writes an
    issue or a comment in Russian, rewrite it in English when you pick it up, keeping his meaning.
