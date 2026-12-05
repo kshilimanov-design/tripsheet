@@ -29,7 +29,7 @@ jobs:
       - name: Skip when the subscription token is not configured
         if: env.HAS_TOKEN != 'true'
         run: echo "CLAUDE_CODE_OAUTH_TOKEN is not set - skipping the Claude review."
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         if: env.HAS_TOKEN == 'true'
         with:
           fetch-depth: 1
