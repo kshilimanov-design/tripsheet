@@ -65,7 +65,7 @@ Non-goals:
 
 New: VEH-01 to VEH-09 (RULES.md, section VEH), OUT-10 (Part V rows).
 Changed: SEG-09 (taxi also from VEH), SEG-12 (only where a period covers the trip), OUT-01 (per
-vehicle), OUT-03 (*Open*, Q1), OUT-07 (VEH-04 taxi labeled), OUT-09 (per-vehicle intervals; Q3).
+vehicle), OUT-03 (odometer denominator, D-24), OUT-07 (VEH-04 taxi labeled), OUT-09 (per-vehicle intervals; factor 1 for known non-driver miles, D-24).
 The full statements are in RULES.md; this note explains the choices.
 
 ## 4. Data
@@ -117,8 +117,7 @@ In the reports step:
    end of its last one, clipped to the tax year. Total = odometer at the end − odometer at the start.
 8. **Part V row** (OUT-10): date placed in service, business (OUT-02), commuting (four commute
    categories), total (step 7), other personal = total − business − commuting. A second row,
-   labeled as the alternative, scales business by interval factors (OUT-09); until Q2 is decided it
-   scales business only and labels commuting as unscaled.
+   labeled as the alternative, scales business and commuting by interval factors (OUT-09, D-24).
 
 Why step 6 interpolates by measured miles: then, for intervals that have measured miles, the yearly
 total equals the sum of the vehicle's trips times their interval factors (OUT-09), so the primary
@@ -193,7 +192,7 @@ not change by rule (gig days go to review, not `taxi`), only through review answ
 per-vehicle totals and Part V rows appear once the private fixtures carry vehicles and readings;
 their expected values come from odometer photos in the private repository.
 
-## 8. Open questions
+## 8. Questions answered by Kirill (D-24)
 
 **Q1. Which drive total does the business-use share use (OUT-03)?**
 
@@ -211,8 +210,8 @@ that lie outside every vehicle's stretch, flagged. Unassigned trips inside a str
 that odometer total and are not added again.
 
 Recommendation: B. It is the conservative direction and keeps one share across the documents.
-Until Kirill answers, the IRS log keeps the measured share (OUT-03 as before); the summary also
-shows the odometer share, labeled.
+**Answer (2026-12-05): B** wherever odometer readings exist; the measured total only as a last
+resort for a period with no readings, flagged.
 
 **Q2. Does the alternative Part V row scale commuting miles too (OUT-10)?**
 
@@ -223,8 +222,7 @@ D-22 scales business miles only. If commuting stays measured, the commute miles 
 - B. Scale business and commuting by the same interval factors, so missed miles are split in
   proportion across all categories.
 
-Recommendation: B, for the same reason as the alternative figure itself. Until Kirill answers, the
-alternative row scales business only and labels commuting as unscaled.
+Recommendation: B, for the same reason as the alternative figure itself. **Answer (2026-12-05): B.**
 
 **Q3. Which factor does an interval with miles GPS cannot see use in the alternative (OUT-09)?**
 
@@ -240,9 +238,8 @@ still in VEH-09 review. Their factor is inflated, so scaling business miles by i
   until the review is answered (a low ratio there is often just GPS missing the driver's own miles).
 
 Recommendation: C. It never scales by miles the user said are not theirs, and it does not drop the
-cases the alternative figure exists for. Until Kirill answers, OUT-09 flags these intervals in the
-breakdown and chooses no factor: their business trips are listed apart at measured miles and are
-not summed into the adjusted figure, which is marked incomplete.
+cases the alternative figure exists for. **Answer (2026-12-05): C.** Kirill knows nobody else drove his car, but keeps
+the "explained" question because asking is useful.
 
 Not a question, but worth telling Kirill: under D-22 the primary figure counts only measured
 business miles, while the total comes from the odometer. So miles GPS missed (about 15% with
