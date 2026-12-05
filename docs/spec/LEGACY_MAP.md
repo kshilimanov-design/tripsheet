@@ -59,8 +59,8 @@ created by earlier stages; in Tripsheet the stop → trip → stop sequence is b
 
 ## Backlog items of v1
 
-Every item of v1's hist/BACKLOG_STATUS.md, plus T6.91 to T6.99, which appear only in v1's CLAUDE.md and
-code comments (BACKLOG_STATUS.md ends at T6.90).
+Every item of v1's hist/BACKLOG_STATUS.md, plus T6.91 to T6.99, which appear only in v1's code, tests
+and (T6.99) CLAUDE.md (BACKLOG_STATUS.md ends at T6.90).
 
 | v1 item | What it was | Tripsheet |
 | --- | --- | --- |
@@ -185,7 +185,14 @@ code comments (BACKLOG_STATUS.md ends at T6.90).
 | T6.88 | Distance shorter than the straight line | DIST-03 |
 | T6.89 | Store-mismatch: never for real visits, only beyond half a mile for interpolated stops | VEN-04 |
 | T6.90 | One order event claimed by two trips | EVT-01, EVT-04 |
+| T6.91 | Strict matching of events to stop time windows | EVT-01 |
+| T6.92 | Detour analysis skips only `to_pickup` and `delivery` trips linked to their order | CAN-04 |
+| T6.93 | Learned store center for interpolated pickup stops | EVT-02, VEN-03 |
+| T6.94 | Boundary nudge onto an event just outside a stop | EVT-03 |
+| T6.95 | Order events with no stop at all | EVT-02 |
 | T6.96 | Merge same-place stops across a data gap | SEG-04 |
+| T6.97 | Continuity audit of the stop and leg chain | SEG-01 |
+| T6.98 | Same-place merge distance | SEG-04 |
 | T7.1 | Persistent routing cache, budget, rebuild a trip's route on request | DIST-06, DIST-09 |
 | T7.2 | Explicit stage table in the import function | Not applicable: v1 code structure (no repair stages, SEG-01) |
 | T7.3 | Plaza clustering with DBSCAN | Dropped (D-01) |
@@ -197,7 +204,7 @@ code comments (BACKLOG_STATUS.md ends at T6.90).
 | T8.3 | Threshold sensitivity analysis script | Not applicable: v1 tooling; thresholds are judged on golden datasets (D-11) |
 
 Count: 150 items of BACKLOG_STATUS.md, all mapped (to a rule, dropped with a reason, or not
-applicable), plus T6.96 and T6.99 from v1's CLAUDE.md.
+applicable), plus T6.91 to T6.99 from v1's code, tests and CLAUDE.md.
 
 ## Concepts
 
