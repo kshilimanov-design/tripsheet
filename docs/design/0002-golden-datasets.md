@@ -42,9 +42,10 @@ All of it lives in the private repository, under `golden/<period-id>/`:
 ```
 golden/README.md          the format, concretely (private copy of this section)
 golden/p01/
-  period.json             machine part: dates, time zone, inputs, what the user would enter
+  period.json             machine part: boundaries, time zone, inputs, what the user would enter
   README.md               human part: why this period, status per day, period totals
-  days/YYYY-MM-DD.md      one file per local date: the expected stop → trip → stop table
+  days/YYYY-MM-DD.md      one file per work day, named by its start date: the expected
+                          stop → trip → stop table
   notes.md                known disagreements, each with an ID the day tables point to
 ```
 
@@ -53,7 +54,8 @@ in a log would reveal when Kirill drove.
 
 **`period.json`**:
 
-- `from`, `to`: local dates, both included; `time_zone` (IANA).
+- `from`, `to`: local dates, both included: the period holds the work days that start on these
+  dates; `time_zone` (IANA).
 - `inputs`: list of `{ path, sha256 }`. `path` points into `raw/` (or `inputs/` for typed data);
   `sha256` is of the original, uncompressed file as in `MANIFEST.md`. Inputs are never copied.
 - `given`: what a user would type into the app before any review answers: vehicles with in-use
@@ -61,6 +63,14 @@ in a log would reveal when Kirill drove.
   marks (FLX-01), labeled places (LOC-03, LOC-05). No review answers: the golden tests the
   pipeline as it runs before the user answers anything.
 - `v1`: optional reference to v1's results database, for periods v1 covered.
+
+**Work days.** Dash sessions often run past midnight, so the golden is split into work days, not
+calendar dates (Kirill, 2026-12-05). A work day ends where a home stop of 4 h or more begins and
+the next one starts where that stop ends; the long home stop itself is the first row of the next
+work day's file. A stretch with no such home stop for 36 h (a trip away) is cut at its longest
+stop, with a note. Work-day boundaries come from the golden's own confirmed home stops, so they
+do not depend on the pipeline; the comparison works in absolute time and does not need them.
+The app's day view and reports are not affected by this (OUT-08, see section 8).
 
 **Day file** `days/YYYY-MM-DD.md`. Front matter (GitHub shows it as a small table):
 
@@ -90,8 +100,8 @@ Then one table in timeline order, stops and trips alternating (SEG-01):
 Below the table: day totals by category, deductible miles (OUT-02), drive total (OUT-01), trip
 count. They are generated from the rows, never typed.
 
-A stop that spans midnight is the last row of one day and the first row of the next, with the
-same absolute times. A trip belongs to the day it starts (OUT-08).
+Every row belongs to exactly one work day. A row's time shows `+1` when it falls after midnight
+of the start date.
 
 **`notes.md`**: one entry per known disagreement: ID, day and row, field, what golden says, what
 v1 or v2 says, why, and status (`v1 bug`, `v2 bug`, `agreed change` with the D- or rule ID,
@@ -182,7 +192,7 @@ browser at github.com; if a menu is missing, switch the browser to "Desktop site
 7. Do not paste the token anywhere else, including the chat. Nothing needs to be checked now; the
    phase 2 job confirms it works.
 
-**Choosing a period.** Whole local days, ideally one ISO week, where:
+**Choosing a period.** One week of work days, Monday to Sunday by start date, where:
 
 - the sources the period tests are dense (Timeline; DoorDash; dashcam for D-19 periods), with no
   export gap;
@@ -197,7 +207,9 @@ browser at github.com; if a menu is missing, switch the browser to "Desktop site
 - A row Kirill marks `?`: compared for nothing but its existence; listed as "unsure" in the report.
 - The pipeline splits one golden trip in two (or merges two): the pairing leaves one side unpaired,
   reported as a difference; a note explains it if the split is right.
-- A stop or trip crossing midnight appears in both day files; the comparison dedupes by absolute time.
+- A work day that crosses midnight is one file; its rows after midnight carry `+1`.
+- A home stop of just under 4 h does not split the day; Kirill may ask for a split, recorded in
+  the day's front matter like any other answer.
 - A new raw export covering the same days (D-25): the period keeps its pinned inputs; moving it to the
   new export is a deliberate change with Kirill's re-check of the affected days.
 - A day with no driving still gets a file (one stop row), so "no trips" is a checked answer.
@@ -214,19 +226,15 @@ Failure path: one trip with a wrong confident category and one missed trip → b
 the printed summary contains no time or place. Golden impact: this note creates the golden
 baseline; it changes no existing result.
 
-## 8. Open questions
+## 8. Kirill's answers (2026-12-05)
 
-For Kirill, in issue #8 (label `needs-decision`):
+- **Q1. First period:** both kinds, a recent week with the dashcam first (`p01`), then a week
+  inside v1's range (`p02`).
+- **Q2. Period length:** one week, checked one work day at a time.
+- **Q3. What he checks:** one pass per work day confirming the stops and trips ("day ok" or row by
+  row), plus the categories the draft left blank.
+- **Work days instead of calendar dates:** dash sessions often cross midnight, so the golden is
+  split into work days at long home stops (section 4), not at midnight.
 
-- **Q1. First period.** A: a recent week with the dashcam (best truth, fresh memory; v1 did not
-  cover it). B: a week inside v1's range (enables the phase 2 v1 gate; no dashcam, older memory).
-  C: both, A first, then B. Recommendation: C.
-- **Q2. Period length.** A: three days. B: one ISO week. C: two weeks. Recommendation: B, checked
-  one day at a time.
-- **Q3. What he checks.** A: every row and field. B: one pass per day confirming the stops and
-  trips ("day ok" or row by row), plus categories only where the draft left them blank (prefilled
-  `delivery` and `to_pickup` follow from an order already in hand). C: only rows the pipeline flags. Recommendation: B. C would
-  let the pipeline choose what gets checked, which is the bias golden data exists to avoid.
-
-Affected until answered: the period data itself. The format, the drafting tool and the CI token
-do not depend on the answers.
+Open, for the app rather than the golden: whether the app's day view should use the same work
+days (OUT-08 buckets reports by calendar date, and the IRS log keeps calendar dates).
