@@ -14,12 +14,12 @@ Six phases. A phase ends only when its gate passes. Status is updated by the coo
 ## Phase 1 — Specification
 
 - [x] First draft of docs/spec/SOURCES.md, RULES.md and LEGACY_MAP.md from v1 (CLAUDE.md, engine stages)
-- [ ] Architect verifies every rule against v1 code and tests; maps all remaining v1 task numbers
+- [x] Architect verifies every rule against v1 code and tests; maps all remaining v1 task numbers
+      (docs/spec/V1_TRACE.md, issue #7)
 - [ ] Synthetic fixtures for each rule family
-- [ ] Private fixtures repository with golden datasets: fresh exports plus v1's results and Kirill's
-      manual corrections from `mileage.db`
-- [ ] Vault import format for v1's expensive data (`mileage_persistent.db`, geocoding cache, store
-      locations, place labels)
+- [ ] Private fixtures repository with golden datasets: fresh exports plus v1's results
+- [ ] Vault import format for v1's expensive data: v1's databases hold no manual corrections and the
+      persistent DB is empty, so the import shrinks to learned store locations and three labeled places
 - [x] Dashcam format documented from the first sample (D-09): SRC-06, SRC-08, DIST-07
 
 **Gate:** Kirill approves the spec and the open questions in docs/DECISIONS.md.

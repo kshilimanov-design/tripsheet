@@ -38,4 +38,15 @@ stay out of a public repository. Unit tests use small invented scenarios instead
 
 ## Open questions for Kirill
 
-None at the moment.
+Asked in issue #7; until answered, the affected cases go to the review queue with the question as the note.
+
+- Q1 (CLS-06): a trip from the restaurant straight home with an order in hand. A: `delivery`, no review
+  (v1); B: like any trip home, `personal` + review, or `delivery` + review when the delivery is at home
+  (recommended); C: always `delivery` + review.
+- Q2 (LOC-06, OUT-05): what the IRS log shows per trip. Destination "DoorDash customer" (A), plus the city
+  from OpenStreetMap cached per ~1 km cell (B, recommended), or plus the ZIP (C); purpose in plain words;
+  business trips only plus a separate full trip export (recommended) or every drive; trips still in review
+  included and marked with a count (recommended), left out, or blocking the export.
+- Q3 (SRC-07): two Timeline exports covering the same days. A: the newer import wins for the shared days,
+  each keeps its own extra days (recommended); B: the older wins (v1); C: a union of identical segments
+  only.
