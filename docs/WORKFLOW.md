@@ -23,7 +23,8 @@ hooks or permission rules from .claude/settings.json, so anything mandatory live
 
 - P0: wrong deduction numbers, data loss, security. P1: wrong classification or broken main flow.
   P2: minor.
-- `needs-decision`: agents stop and wait for Kirill.
+- `needs-decision`: a question waiting for Kirill. Agents never guess the answer, but work that does
+  not depend on it goes ahead.
 
 ## Where tasks come from
 
@@ -61,7 +62,9 @@ same PR stay in its session. When Kirill asks for "the next task" without naming
 coordinator:
 
 1. **Triage first.** Give every open issue that has no type label one, give every `bug` without a
-   priority its `P` label (a Bug form's Priority answer), and rewrite Russian issues in English.
+   priority its `P` label (a Bug form's Priority answer), and rewrite Russian issues in English. Where
+   Kirill answered a `needs-decision` issue in a comment, record the answer as described in Talking
+   to Kirill.
 2. **Take the first that exists**, skipping issues that are assigned or have an open PR, and assign the
    one you take:
    - an issue labeled `bug` with `P0` or `P1`, highest priority first;
@@ -96,8 +99,12 @@ for example `gh api 'repos/kshilimanov-design/tripsheet/issues?state=open'`.
 
 - In the chat: Russian, short, decision first. Options with a recommendation when a choice is needed.
 - On GitHub: English only (CLAUDE.md rule 9). A question for Kirill goes in the issue in English and to
-  him in Russian in the chat. Record his answer in the issue in English and remove `needs-decision`;
-  sessions start fresh, so an answer kept only in a chat is lost.
+  him in Russian in the chat.
+- Kirill answers in his own words, usually in the chat with any session, sometimes in an issue comment.
+  Whoever gets the answer records it in the issue in English, keeping his meaning, and removes
+  `needs-decision`; if the answer does not clearly settle the question, ask him back and keep the label.
+  The issue's own PR updates docs/DECISIONS.md. Sessions start fresh, so an answer kept only in a chat
+  is lost.
 - Never paste real data into issues or PRs: they are public. Refer to "Tuesday's second dash" rather
   than addresses or coordinates.
 - He works from a phone: link the exact PR, issue or app screen.

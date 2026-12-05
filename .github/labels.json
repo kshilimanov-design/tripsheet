@@ -5,7 +5,7 @@
   { "name": "P2", "color": "fbca04", "description": "Minor issue; does not block features" },
   { "name": "feature", "color": "0e8a16", "description": "New capability; blocked while P0/P1 bugs are open" },
   { "name": "security", "color": "5319e7", "description": "Found by the security auditor or touches security" },
-  { "name": "needs-decision", "color": "1d76db", "description": "Waiting for Kirill's decision; agents stop here" },
+  { "name": "needs-decision", "color": "1d76db", "description": "Question waiting for Kirill; never guess the answer, work it does not affect goes ahead" },
   { "name": "spec", "color": "c5def5", "description": "Changes docs/spec or a rule in RULES.md" },
   { "name": "chore", "color": "ededed", "description": "Tooling, CI, dependencies, cleanup" }
 ]

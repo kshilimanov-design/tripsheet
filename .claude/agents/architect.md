@@ -15,7 +15,8 @@ Before designing:
   implements the behavior, and the tests that pin its edge cases. Cite file and line.
 - If the task contradicts a decision in docs/DECISIONS.md, or changes what the user sees, do not
   decide it yourself: write the question in English in the issue (options + your recommendation),
-  label it `needs-decision`, and return the question to your caller, who asks Kirill in Russian.
+  label it `needs-decision`, finish the note with the affected parts under "8. Open questions", and
+  return the question to your caller, who asks Kirill in Russian.
 
 Write docs/design/NNNN-short-title.md (next free number) with these sections:
 1. Context — the issue, and what v1 did (with references).
