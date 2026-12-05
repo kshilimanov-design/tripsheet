@@ -54,12 +54,13 @@ Folders appear when the first code needs them; do not create empty structure ahe
 
 1. Import: parse Timeline JSON, DoorDash CSV and dashcam GPS into normalized tables (docs/spec/SOURCES.md).
 2. Segmentation: build the stop → trip → stop sequence from the track (SEG rules).
-3. Event attachment: order events go to the stop that contains their time (EVT rules).
+3. Event attachment: order events go to the stop that contains their time (EVT rules). Then the vehicle
+   of each drive trip, or `taxi` when no vehicle is in use (VEH-02 to VEH-04).
 4. Enrichment: venues from the registry, the cache and map lookups (VEN, CAN rules).
-5. Sessions and classification: dash sessions, IRS category per drive trip, vehicle per drive trip,
-   confidence, review queue (SES, CLS, VEH, REV rules).
+5. Sessions and classification: dash sessions, IRS category per drive trip, confidence, review
+   queue (SES, CLS, REV rules).
 6. Reports: drive total, business-use share, odometer-adjusted figure, per-vehicle Form 4562 Part V rows,
-   IRS mileage log CSV and PDF (OUT, VEH rules).
+   IRS mileage log CSV and PDF (OUT, VEH-07 to VEH-09).
 
 Every step is deterministic given its inputs. Each inference records the rule IDs that produced it.
 
