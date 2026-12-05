@@ -71,7 +71,7 @@ Formats: docs/spec/SOURCES.md.
 | SES-01 | A session runs from a pickup to the last delivery before a gap of more than 180 min until the next pickup. | spec, sessions |
 | SES-02 | A visit home between orders ends the session, however short, unless an order was in hand on arrival or an order event happened during the visit. | T6.84 |
 | SES-03 | Commute trips lie outside sessions and take their context from the adjacent session within 180 min. | spec, sessions |
-| SES-04 | Amazon Flex blocks come from user marks (FLX-01), not from order events. | new |
+| SES-04 | Amazon Flex blocks come from user marks (FLX-01), not from order events. A Flex block ends the current dash session; the next pickup after it starts a new one. | new |
 
 ## CLS — Categories of drive trips
 
@@ -85,6 +85,10 @@ Formats: docs/spec/SOURCES.md.
 | `personal` | no | No order context, or a mid-session trip home |
 | `cancelled_order` | review | Driving to a venue with no order event |
 | `unknown` | review | Cannot decide |
+| `flex` | yes | Inside an Amazon Flex block (FLX-03) |
+| `commute_to_flex` | no | Home to the first stop of a Flex block |
+| `commute_from_flex` | no | Last stop of a Flex block to home |
+| `between_gigs` | yes | Straight from the last DoorDash delivery to a Flex block, or from a Flex block to the first DoorDash pickup |
 
 Rules apply in this order and the first match wins. The order differs from v1's numbering for clarity;
 the architect confirms equivalence on golden data.
@@ -102,7 +106,7 @@ the architect confirms equivalence on golden data.
 | CLS-09 | `unknown` + review: everything else, for example an order event within 3 h but no session context. | Rules 9, 10 |
 | CLS-10 | Follow-up pass: an `unknown` or home-detour `personal` trip immediately followed by `commute_to_dash` becomes `personal` without review; a `cancelled_order` trip there keeps its category but loses review. Any of them immediately preceded by `commute_from_dash` loses review. | Stage 5.65 |
 | CLS-11 | Walk, cycle, other and taxi trips get no category and count toward neither deductible miles nor the drive total (OUT-01). Taxi distance is shown for reference only. | spec |
-| CLS-12 | Trips inside an Amazon Flex block get Flex categories. *Open:* which Flex trips are deductible (FLX-03). | new (D-09) |
+| CLS-12 | Trips inside or adjacent to an Amazon Flex block get Flex categories by FLX-03, before the DoorDash rules above; a user answer still wins (CLS-13). A trip inside a block next to a DoorDash pickup or delivery goes to review (dashing during a Flex block is unexpected). | new (D-09, D-23) |
 | CLS-13 | A user answer replaces the computed category, and recomputation never changes it. | `user_override` |
 
 ## VEN — Venues
@@ -156,9 +160,9 @@ the architect confirms equivalence on golden data.
 
 | ID | Rule | v1 |
 | --- | --- | --- |
-| FLX-01 | The user marks Flex blocks in bulk: several trips or a whole time range at once. Drive trips inside become Flex trips. Marks live in the vault. | new (D-09) |
+| FLX-01 | The user marks Flex blocks in bulk: several trips or a whole time range at once. A mark becomes a block from the first stop to the last stop inside it; the trips into and out of the block are classified by FLX-03 even when the marked range covers them. Marks live in the vault. | new (D-09) |
 | FLX-02 | The app suggests blocks from a visit to the Flex station followed by a run of short stops; the user confirms. | new (D-09) |
-| FLX-03 | *Open:* which Flex trips are deductible (for example the drive to the station), mirroring the DoorDash commute rules. | DECISIONS, open questions |
+| FLX-03 | Flex categories mirror the DoorDash commute rules (D-23). A block runs from its first stop (usually the Flex station, LOC-05) to its last stop. Trips between those stops are `flex`. The trip into the first stop is `commute_to_flex` when it starts at home, and `between_gigs` when it starts at a stop with a DoorDash delivery. The trip out of the last stop is `commute_from_flex` when it ends at home, and `between_gigs` when it ends at a stop with a DoorDash pickup. When the trip into the block starts anywhere else, or the trip out of it ends anywhere else (including any stop between the dash and the block), that trip goes to review with that question, without a default. | new (issue #21) |
 
 ## REV — Review queue
 
@@ -176,7 +180,7 @@ the architect confirms equivalence on golden data.
 | ID | Rule | v1 |
 | --- | --- | --- |
 | OUT-01 | Drive total: the measured distance of all drive trips in the period, whatever the category. Taxi, walk, cycle and other trips are excluded. | spec |
-| OUT-02 | Deductible miles: `to_pickup` + `delivery` + `between_orders`, plus Flex categories once FLX-03 is decided. These are measured miles (D-22): each trip's distance from DIST rules or a distance the user accepted (DIST-09). They are the primary figure, used in every total, the deduction and the IRS log. | spec |
+| OUT-02 | Deductible miles: `to_pickup` + `delivery` + `between_orders`, plus `flex` and `between_gigs` (FLX-03). These are measured miles (D-22): each trip's distance from DIST rules or a distance the user accepted (DIST-09). They are the primary figure, used in every total, the deduction and the IRS log. | spec |
 | OUT-03 | Business-use share: deductible miles divided by the drive total (OUT-01). | spec |
 | OUT-04 | The rate depends on the trip's date, from a dated table: 2025, $0.70 per mile; 2026-01-01 to 2026-06-30, $0.725 (Notice 2026-10); 2026-07-01 to 2026-12-31, $0.76 (Announcement 2026-11, 2026-29 I.R.B. 49). A single rate per year, as in v1, is wrong for 2026. | `IRS_MILEAGE_RATE_2025` |
 | OUT-05 | IRS mileage log (CSV and PDF): date, destination, business purpose and miles for every business trip, plus totals by week and category, the drive total and the business-use share, all from the primary figure (OUT-02). The summary also shows the odometer-adjusted figure (OUT-09) with its per-interval breakdown, labeled as an alternative, never mixed into the primary totals. | spec, export; Pub. 463 ch. 5 |
