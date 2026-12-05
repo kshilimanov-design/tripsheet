@@ -113,7 +113,8 @@ for example `gh api 'repos/kshilimanov-design/tripsheet/issues?state=open'`.
 
 - Unit tests: synthetic fixtures in tests/fixtures/synthetic/.
 - Golden datasets (real days with checked answers and v1 outputs): private repository `tripsheet-fixtures`
-  (D-11). The golden comparison is built in phase 1; until then, rely on unit tests and RULES.md.
+  (D-11); format in docs/design/0002-golden-datasets.md. The comparison is built in phase 2; until then,
+  rely on unit tests and RULES.md.
 
 ## Usage limits
 

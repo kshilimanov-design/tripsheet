@@ -17,7 +17,8 @@ Six phases. A phase ends only when its gate passes. Status is updated by the coo
 - [x] Architect verifies every rule against v1 code and tests; maps all remaining v1 task numbers
       (docs/spec/V1_TRACE.md, issue #7)
 - [ ] Synthetic fixtures for each rule family
-- [ ] Private fixtures repository with golden datasets: fresh exports plus v1's results
+- [x] Private fixtures repository with fresh exports plus v1's results
+- [ ] Golden dataset format and the first checked period (docs/design/0002-golden-datasets.md, issue #8)
 - [ ] Vault import format for v1's expensive data: v1's databases hold no manual corrections and the
       persistent DB is empty, so the import shrinks to learned store locations and three labeled places
 - [x] Dashcam format documented from the first sample (D-09): SRC-06, SRC-08, DIST-07
