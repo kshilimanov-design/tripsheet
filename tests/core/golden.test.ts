@@ -55,3 +55,15 @@ describe('applyAnswers', () => {
     expect(uncheckedCount(r.answers, day)).toBe(1);
   });
 });
+
+describe('setStatus Clear', () => {
+  it('drops corrections and keeps the note', () => {
+    const draft = load();
+    const day = draft.days[0]!;
+    let st = setCorrection(emptyAnswers(), day, day.rows[1]!, { category: 'personal' });
+    st = setCorrection(st, day, day.rows[1]!, { note: 'x' });
+    st = setStatus(st, day, day.rows[1]!, 'unchecked');
+    const row = buildAnswers(draft, st, SHA, '2031-05-20').days[0]!.rows[0]!;
+    expect(row).toEqual({ id: 't1', start: day.rows[1]!.start, end: day.rows[1]!.end, status: 'unchecked', note: 'x' });
+  });
+});

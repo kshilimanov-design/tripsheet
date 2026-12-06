@@ -38,11 +38,19 @@ const TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}[b-z]?$/;
 const NOTE_MAX = 500;
 const MAX_SHOWN = 5;
+export const CHECKED_BY_MAX = 100;
 
 export const rowKey = (day: string, r: { id: string; start: string; end: string }) =>
   `${day}|${r.id}|${r.start}|${r.end}`;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isTime = (v: unknown): v is string => typeof v === 'string' && TIME_RE.test(v) && !Number.isNaN(Date.parse(v));
+const isTime = (v: unknown): v is string => {
+  if (typeof v !== 'string' || !TIME_RE.test(v)) return false;
+  const [y, mo, d, h, mi, sec, oh, om] = v.match(/\d+/g)!.map(Number) as [number, number, number, number, number, number, number, number];
+  if (h > 23 || mi > 59 || sec > 59 || oh > 23 || om > 59) return false;
+  // Impossible dates (Feb 30) roll over in Date.UTC; compare the components back.
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+};
 const isCoord = (lat: unknown, lng: unknown) =>
   typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng) &&
   Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
@@ -81,6 +89,8 @@ export function parseDraft(text: string): { draft: Draft } | { errors: string[] 
       seenDays.add(name); prevDay = name;
     }
     if (!Array.isArray(d.rows) || d.rows.length === 0) { errors.push(`${dl}: no rows`); return; }
+    // SEG-01: a day ends with the trip into the next stop, so its row count is even.
+    if (d.rows.length % 2 !== 0) errors.push(`${dl}: day must end with a trip`);
     d.rows.forEach((r: unknown, i: number) => {
       const idOk = isObj(r) && typeof r.id === 'string' && /^[st]\d+$/.test(r.id);
       const rl = `${dl}, row ${idOk ? (r as { id: string }).id : `#${i + 1}`}`;
@@ -107,7 +117,7 @@ export function parseDraft(text: string): { draft: Draft } | { errors: string[] 
         const drive = r.kind === 'drive';
         if (!(TRIP_KINDS as readonly string[]).includes(r.kind as string)) errors.push(`${rl}: unknown trip kind`);
         if (r.category !== null && !(CATEGORIES as readonly string[]).includes(r.category as string)) errors.push(`${rl}: unknown category`);
-        else if (r.category !== null && !drive) errors.push(`${rl}: category on a ${String(r.kind)} trip`);
+        else if (r.category !== null && !drive) errors.push(`${rl}: category on a ${(TRIP_KINDS as readonly unknown[]).includes(r.kind) ? (r.kind as string) : 'non-drive'} trip`);
         if (drive ? typeof r.car !== 'string' : r.car !== null) errors.push(`${rl}: car must be set on drives only`);
         const milesOk = r.miles === null || (typeof r.miles === 'number' && Number.isFinite(r.miles) && r.miles >= 0);
         if (!milesOk) errors.push(`${rl}: miles is invalid`);
@@ -148,7 +158,8 @@ function withRow(state: AnswerState, day: Day, row: Row, f: (a: RowAnswer) => Ro
 }
 
 export function setStatus(state: AnswerState, day: Day, row: Row, status: Status): AnswerState {
-  const s = withRow(state, day, row, (a) => ({ ...a, status }));
+  // Clear (unchecked) resets the row: corrections go, the note stays.
+  const s = withRow(state, day, row, (a) => (status === 'unchecked' ? { status, ...(a.note ? { note: a.note } : {}) } : { ...a, status }));
   return status === 'unchecked' ? { ...s, dayOk: { ...s.dayOk, [day.day]: false } } : s;
 }
 
@@ -219,11 +230,11 @@ function answerProblem(a: Record<string, unknown>, day: Day, i: number): string 
 }
 
 /** Restore saved answers onto a draft. Rows that do not match are listed in conflicts, not applied. */
-export function applyAnswers(draft: Draft, sha256: string, saved: unknown): { answers: AnswerState; conflicts: string[]; rejected: boolean } {
-  const none = (why: string) => ({ answers: emptyAnswers(), conflicts: [why], rejected: true });
+export function applyAnswers(draft: Draft, sha256: string, saved: unknown): { answers: AnswerState; conflicts: string[]; } {
+  const none = (why: string) => ({ answers: emptyAnswers(), conflicts: [why] });
   if (!isObj(saved) || saved.format !== 'tripsheet-golden-answers' || saved.version !== 1) return none('saved answers are not an answers file');
   if (saved.period !== draft.period || saved.draft_sha256 !== sha256) return none('saved answers belong to another draft');
-  if (!Array.isArray(saved.days) || typeof saved.checked_by !== 'string') return none('saved answers are malformed');
+  if (!Array.isArray(saved.days) || typeof saved.checked_by !== 'string' || saved.checked_by.length > CHECKED_BY_MAX) return none('saved answers are malformed');
   const answers = emptyAnswers();
   answers.checkedBy = saved.checked_by;
   const conflicts: string[] = [];
@@ -235,10 +246,14 @@ export function applyAnswers(draft: Draft, sha256: string, saved: unknown): { an
       const i = isObj(sr) ? day.rows.findIndex((r) => r.id === sr.id && r.start === sr.start && r.end === sr.end) : -1;
       const problem = isObj(sr) ? answerProblem(sr, day, i) : 'not an object';
       if (!isObj(sr) || problem) { conflicts.push(`${day.day} ${isObj(sr) && typeof sr.id === 'string' && /^[st]\d+$/.test(sr.id) ? sr.id : 'row'}: ${problem}`); continue; }
-      const { id: _id, start: _s, end: _e, ...a } = sr;
-      void _id; void _s; void _e;
-      answers.rows[rowKey(day.day, day.rows[i] as Row)] = a as unknown as RowAnswer;
+      const a: RowAnswer = { status: sr.status as Status };
+      if (sr.category !== undefined) a.category = sr.category as string;
+      if (sr.kind !== undefined) a.kind = sr.kind as string;
+      if (sr.merge_next === true) a.merge_next = true;
+      if (sr.not_a_stop === true) a.not_a_stop = true;
+      if (sr.note !== undefined) a.note = sr.note as string;
+      answers.rows[rowKey(day.day, day.rows[i] as Row)] = a;
     }
   }
-  return { answers, conflicts, rejected: false };
+  return { answers, conflicts };
 }

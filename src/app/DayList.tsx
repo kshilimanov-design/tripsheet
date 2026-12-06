@@ -14,11 +14,11 @@ interface Props {
   onCorrect: (row: Row, c: Correction) => void;
 }
 
-/** "HH:MM", with +1 / -1 when the date differs from the day, and the offset when it differs from the first row. */
+/** "HH:MM", with "(+1 day)" / "(-1 day)" when the date differs from the day, and the offset when it differs from the first row. */
 function fmtTime(t: string, day: string, firstOffset: string): string {
   const date = t.slice(0, 10), dayDate = day.slice(0, 10);
   const offset = t.slice(19);
-  return `${t.slice(11, 16)}${date > dayDate ? ' +1' : date < dayDate ? ' -1' : ''}${offset !== firstOffset ? ` (${offset})` : ''}`;
+  return `${t.slice(11, 16)}${date > dayDate ? ' (+1 day)' : date < dayDate ? ' (−1 day)' : ''}${offset !== firstOffset ? ` (${offset})` : ''}`;
 }
 
 export function DayList({ day, answers, selectedId, onSelect, onStatus, onCorrect }: Props) {
@@ -31,9 +31,10 @@ export function DayList({ day, answers, selectedId, onSelect, onStatus, onCorrec
         const category = row.type === 'trip' ? (a.category ?? row.category) : null;
         const prefilled = row.type === 'trip' && row.category !== null && a.category === undefined && a.status !== 'ok';
         return (
-          <li key={row.id} className={`row${selected ? ' selected' : ''}`}>
+          <li key={row.id} className={`row${selected ? ' selected' : ''}`}
+            ref={selected ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}>
             <button type="button" className="rowbtn" onClick={() => onSelect(row.id)}>
-              <strong>{row.id}</strong> {fmtTime(row.start, day.day, firstOffset)}-{fmtTime(row.end, day.day, firstOffset)}{' '}
+              <strong>{row.id}</strong> {fmtTime(row.start, day.day, firstOffset)} – {fmtTime(row.end, day.day, firstOffset)}{' '}
               {row.type === 'stop' ? `${a.kind ?? row.kind}: ${row.label}` : row.kind}
               {row.type === 'stop' && row.lat === null ? ' (no position)' : ''}
               {row.type === 'trip' && row.miles !== null ? ` ${row.miles.toFixed(1)} mi` : ''}
@@ -49,8 +50,8 @@ export function DayList({ day, answers, selectedId, onSelect, onStatus, onCorrec
                 <button type="button" onClick={() => onStatus(row, 'unsure')}>Unsure</button>
                 <button type="button" onClick={() => onStatus(row, 'unchecked')}>Clear</button>
                 {row.type === 'trip' && row.kind === 'drive' ? (
-                  <select aria-label="Category" value={category ?? ''} onChange={(e) => onCorrect(row, { category: e.target.value })}>
-                    {category === null ? <option value="">category</option> : null}
+                  <select aria-label="Category" value={a.category ?? ''} onChange={(e) => onCorrect(row, { category: e.target.value === '' ? undefined : e.target.value })}>
+                    <option value="">{row.category === null ? 'category' : `draft: ${row.category}`}</option>
                     {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 ) : null}

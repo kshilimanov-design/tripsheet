@@ -63,7 +63,7 @@ export default function DayMap({ day, selectedId, onSelect }: Props) {
         ]);
         maplibregl.setWorkerUrl(workerUrl);
         if (dead || !el.current) return;
-        const m = new maplibregl.Map({ container: el.current, style: 'https://tiles.openfreemap.org/styles/liberty', center: [-100.76, 41.13], zoom: 10 });
+        const m = new maplibregl.Map({ container: el.current, style: 'https://tiles.openfreemap.org/styles/liberty', center: [0, 0], zoom: 1 });
         map.current = m;
         m.on('load', () => {
           m.addSource('tracks', { type: 'geojson', data: build({ day: '', rows: [] }, null).lines as never });
@@ -82,7 +82,11 @@ export default function DayMap({ day, selectedId, onSelect }: Props) {
           ready.current = true;
           setTick((t) => t + 1);
         });
-        m.on('error', () => { /* tile or style fetch failures must not break the list */ });
+        // Tile fetch errors after load are ignored; a failure before load means no style, so say so.
+        m.on('error', (e) => {
+          const ev = e as unknown as { sourceId?: string; tile?: unknown };
+          if (!ready.current && ev.sourceId === undefined && ev.tile === undefined) setFailed(true);
+        });
       } catch { if (!dead) setFailed(true); }
     })();
     return () => { dead = true; ready.current = false; map.current?.remove(); map.current = null; };
@@ -102,5 +106,5 @@ export default function DayMap({ day, selectedId, onSelect }: Props) {
     if (b) m.fitBounds(b, { padding: 40, maxZoom: 16, duration: 300 });
   }, [day, selectedId, tick]);
 
-  return failed ? <p className="warn">The map could not be loaded. The list still works.</p> : <div ref={el} />;
+  return failed ? <p className="warn">Map could not load. The list still works.</p> : <div ref={el} />;
 }

@@ -1,7 +1,7 @@
 // Day review screen (design 0003): open a draft, check it day by day, export answers.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
-  applyAnswers, buildAnswers, emptyAnswers, parseDraft, setCorrection, setDayOk, setStatus, uncheckedCount,
+  CHECKED_BY_MAX, applyAnswers, buildAnswers, emptyAnswers, parseDraft, setCorrection, setDayOk, setStatus, uncheckedCount,
   type AnswerState, type Draft,
 } from '../core/golden';
 import { loadGoldenAnswers, saveGoldenAnswers } from '../storage/goldenAnswers';
@@ -32,18 +32,22 @@ export function GoldenReview() {
   async function open(file: File | undefined) {
     if (!file) return;
     setErrors([]); setLoaded(null);
-    if (file.size > MAX_BYTES) { setErrors(['the file is larger than 20 MB']); return; }
-    const buf = await file.arrayBuffer();
-    const parsed = parseDraft(new TextDecoder().decode(buf));
-    if ('errors' in parsed) { setErrors(parsed.errors); return; }
-    const sha = await sha256Hex(buf);
-    const { saved, storageOk: ok } = loadGoldenAnswers(sha);
-    const restored = saved === null ? null : applyAnswers(parsed.draft, sha, saved);
-    setAnswers(restored?.answers ?? emptyAnswers());
-    setConflicts(restored?.conflicts ?? []);
-    setStorageOk(ok);
-    setDayIdx(0); setSelectedId(null);
-    setLoaded({ draft: parsed.draft, sha });
+    try {
+      if (file.size > MAX_BYTES) { setErrors(['the file is larger than 20 MB']); return; }
+      const buf = await file.arrayBuffer();
+      const parsed = parseDraft(new TextDecoder().decode(buf));
+      if ('errors' in parsed) { setErrors(parsed.errors); return; }
+      const sha = await sha256Hex(buf);
+      const { saved, storageOk: ok } = loadGoldenAnswers(sha);
+      const restored = saved === null ? null : applyAnswers(parsed.draft, sha, saved);
+      setAnswers(restored?.answers ?? emptyAnswers());
+      setConflicts(restored?.conflicts ?? []);
+      setStorageOk(ok);
+      setDayIdx(0); setSelectedId(null); setDirty(false);
+      setLoaded({ draft: parsed.draft, sha });
+    } catch {
+      setErrors(['The file could not be read.']);
+    }
   }
 
   // Written on every change. Skipped until the user touched something, so opening a file never overwrites saved answers.
@@ -63,8 +67,10 @@ export function GoldenReview() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url; a.download = `answers-${file.period}-${file.checked_on}.json`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000); // iOS Safari needs the URL alive a moment
   }
 
   return (
@@ -81,7 +87,7 @@ export function GoldenReview() {
             <select aria-label="Work day" value={dayIdx} onChange={(e) => { setDayIdx(Number(e.target.value)); setSelectedId(null); }}>
               {loaded.draft.days.map((d, i) => <option key={d.day} value={i}>{d.day} ({unchecked[i]} unchecked)</option>)}
             </select>
-            <input type="text" aria-label="Checked by" placeholder="Checked by" value={answers.checkedBy}
+            <input type="text" aria-label="Checked by" maxLength={CHECKED_BY_MAX} placeholder="Checked by" value={answers.checkedBy}
               onChange={(e) => change((a) => ({ ...a, checkedBy: e.target.value }))} />
             <button type="button" disabled={exportDisabled} onClick={download}>Export answers</button>
           </div>
