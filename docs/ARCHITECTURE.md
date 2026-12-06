@@ -86,6 +86,9 @@ If a single user's history would exceed a policy, the fallback is a provider wit
   one with a reason.
 - The meta CSP does not bind the same-origin map worker (workers get no policy from a page meta tag, and GitHub Pages
   sends no headers), so `worker-src` is only advisory.
+- Browser storage belongs to the whole origin, not to a path. Tripsheet is the only GitHub Pages site
+  of the `tripsheet` organization, so no other site shares its origin `tripsheet.github.io` (D-31). Do
+  not publish another Pages site from that organization.
 - No HTML from strings: React text rendering only. No `eval`.
 - The AI assistant gets read tools and propose tools; nothing changes until the user accepts. Tool
   results are size-limited, and untrusted text (place names, notes) is delimited as data in prompts.
