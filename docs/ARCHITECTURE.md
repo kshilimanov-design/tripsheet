@@ -74,7 +74,7 @@ Every host must also be allowed in the CSP (vite.config.ts).
 | [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) | Address for a stop | At most 1 request per second for the whole app; identify the app (User-Agent or Referer); show OSM attribution; cache results; no periodic bulk geocoding |
 | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) | Venues around a point | For regular use, under about 100 queries and 10 MB per day; identify the app |
 | [OSRM demo server](https://github.com/Project-OSRM/osrm-backend/wiki/API%20Usage%20Policy) | Route for a GPS gap (DIST-06); road distance of one trip on the user's request (DIST-09) | Demo service: no heavy use, may disappear without notice; check CORS from the browser. DIST-09 sends one request per button press, cached, never in bulk |
-| [OpenFreeMap](https://openfreemap.org) | Map tiles | Free, no key; keep OSM attribution |
+| [OpenFreeMap](https://openfreemap.org) | Map tiles | Free, no key; keep OSM attribution. MapLibre fetches style, tiles, glyphs and sprites directly, an exception to the shared client (D-14); no rate limits are published |
 | Anthropic API (user's key) | In-app assistant | Direct browser calls need the `anthropic-dangerous-direct-browser-access: true` header; the key stays in the user's browser |
 
 If a single user's history would exceed a policy, the fallback is a provider with the user's own key
@@ -84,6 +84,8 @@ If a single user's history would exceed a policy, the fallback is a provider wit
 
 - CSP is shipped as a meta tag at build time (GitHub Pages cannot send headers). Hosts are added one by
   one with a reason.
+- The meta CSP does not bind the same-origin map worker (workers get no policy from a page meta tag, and GitHub Pages
+  sends no headers), so `worker-src` is only advisory.
 - No HTML from strings: React text rendering only. No `eval`.
 - The AI assistant gets read tools and propose tools; nothing changes until the user accepts. Tool
   results are size-limited, and untrusted text (place names, notes) is delimited as data in prompts.

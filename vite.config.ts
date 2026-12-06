@@ -12,8 +12,10 @@ const csp = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
-  "connect-src 'self'",
-  "worker-src 'self' blob:",
+  // OpenFreeMap (D-14): the day review map fetches its style JSON, vector tiles, glyphs and sprites
+  // from this host. Sprite images are decoded to blobs, which img-src already allows.
+  "connect-src 'self' https://tiles.openfreemap.org",
+  "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",

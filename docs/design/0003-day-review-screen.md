@@ -1,0 +1,247 @@
+# 0003 — Day review screen
+
+Issue #35. Rules: none added or changed (test tooling, section 3). Builds on D-14, D-21, D-28,
+D-29, D-30 and design 0002. Roadmap: phase 1, built to stay as the first piece of the phase 3
+day view.
+
+## 1. Context
+
+Kirill checks golden periods (0002) one work day at a time. The markdown tables cannot be read
+on a phone, so D-30 moves the check into the app: open a draft file, go day by day with a list
+and a map, confirm or correct rows, export the answers. The agent merges them into the private
+repository.
+
+v1 had no golden data and no checking screen (0002, section 1). The facts come from
+`tools/golden.py draft` in the private repository: stops (Timeline visits, dashcam standstills,
+stops added for order events) with a position, which may be unknown; trips between them with
+a kind, reference miles and their source (dashcam or Timeline); categories prefilled only
+with an order in hand (CLS-02, CLS-03); draft notes such as `merge?`. Times are epoch seconds
+inside the script; each work day lists its stops and the trips leaving them, so a day starts
+with a stop and ends with the trip into the next day's opening home stop.
+
+## 2. Goal and non-goals
+
+Goal: open a draft, check it on a phone, export answers that `golden.py merge` writes into the
+day files.
+
+Non-goals: pipeline output (D-30), raw-export import, vault, review queue, reports, importing
+an answers file back into the app, moving answers between devices, editing miles, trip kind
+or car (a note covers those), restructuring rows in the app.
+
+## 3. Rules
+
+None. The draft and answers formats are inputs and outputs of a test tool, like 0002's tables.
+No inference runs: the screen shows facts and records Kirill's answers. Code names SEG-01 where
+it checks alternation, as the reason for the check; that rule's statement is unchanged.
+
+## 4. Data
+
+The format is documented here only; the TypeScript types and the synthetic example are its
+executable copy. Nothing in this section is stored in the vault.
+
+**Draft file** (`golden/<id>/draft.json` in the private repository, committed next to
+`period.json`). Invented example:
+
+```json
+{
+  "format": "tripsheet-golden-draft",
+  "version": 1,
+  "period": "p01",
+  "time_zone": "America/Chicago",
+  "days": [{
+    "day": "2031-05-12",
+    "rows": [
+      { "type": "stop", "id": "s1", "start": "2031-05-11T21:40:00-05:00",
+        "end": "2031-05-12T10:05:00-05:00", "kind": "home", "label": "home",
+        "lat": 41.13502, "lng": -100.76511, "note": "" },
+      { "type": "trip", "id": "t1", "start": "2031-05-12T10:05:00-05:00",
+        "end": "2031-05-12T10:19:00-05:00", "kind": "drive", "car": "car1",
+        "miles": 4.2, "miles_source": "dashcam", "category": null,
+        "track": [[41.13502, -100.76511], [41.13120, -100.75002]], "note": "" }
+    ]
+  }]
+}
+```
+
+- `day`: the day file's stem (`YYYY-MM-DD`, with `b`, `c` for a second work day on one date).
+  Dated by leaving home (OUT-11).
+- Times: ISO 8601 with the local offset, whole seconds. Chosen over epoch ms because the agent
+  reads these files in diffs, and the offset makes DST days unambiguous. Instants are compared
+  after parsing, never as strings.
+- Stop: `id` `s1`, `s2`… per day; `kind` one of `home`, `venue`, `customer`, `venue+customer`,
+  `place`, `stop`; `label` (store names, "customer"); `lat`/`lng` or both `null` (position
+  unknown); `note` (draft notes joined with `; `).
+- Trip: `id` `t1`, `t2`…; `kind` one of `drive`, `walk`, `cycle`, `taxi`, `other`; `car` (drives
+  only, else `null`); `miles` with one decimal or `null`; `miles_source` `dashcam`, `timeline` or
+  `null` (null exactly when miles is null); `category` a CLS name or `null`; `track`; `note`.
+- No `prefilled` flag: the draft fills a category only by 0002 step 4, so every draft category
+  is prefilled. The app marks it "prefilled" until Kirill confirms or replaces it.
+- `track`: `[lat, lng]` pairs, 5 decimals (about 1 m), no times (nothing uses them). Source as for
+  miles: dashcam fixes when the dashcam covers the trip, else Timeline path points inside it.
+  Downsampled by keeping a point only when it lies 20 m or more from the last kept one, plus
+  the last point. A week is then roughly 1 to 2 MB. `golden.py` prints the file size; the app
+  refuses files over 20 MB before reading them.
+
+**Answers file** (exported by the app; committed by the agent as
+`golden/<id>/answers-<checked_on>.json`):
+
+```json
+{
+  "format": "tripsheet-golden-answers",
+  "version": 1,
+  "period": "p01",
+  "draft_sha256": "<64 hex>",
+  "checked_by": "K.",
+  "checked_on": "2031-05-20",
+  "source": "day review screen",
+  "days": [{
+    "day": "2031-05-12",
+    "day_ok": true,
+    "rows": [
+      { "id": "t1", "start": "2031-05-12T10:05:00-05:00", "end": "2031-05-12T10:19:00-05:00",
+        "status": "ok", "category": "commute_to_dash" },
+      { "id": "s3", "start": "...", "end": "...", "status": "unsure", "note": "two stores?" }
+    ]
+  }]
+}
+```
+
+- `draft_sha256`: SHA-256 of the draft file's bytes (WebCrypto in the app, `hashlib` in
+  `golden.py`). Answers never apply to another draft.
+- `checked_by`: typed once in the app and kept with the answers. `checked_on`: the local date of
+  the export. `source` is fixed.
+- A row key is `day` + `id` + `start` + `end`. Only touched rows are listed; a missing row is
+  unchecked.
+- `status`: `ok`, `unsure` or `unchecked`. Optional corrections: `category` (drive trips, CLS
+  name), `kind` (stops, stop kind), `merge_next: true` (stop: this stop and the next stop are
+  one; the next stop must be in the same day), `not_a_stop: true` (stop, not a day's first row:
+  the car only passed through), `note` (text, at most 500 characters). `merge_next` and
+  `not_a_stop` exclude each other and `kind`.
+- A correction on an unchecked row sets it to `ok`; `unsure` stays `unsure` ("maybe this"). A note
+  alone does not confirm a row. Clear (back to unchecked) drops the row's corrections and keeps its note.
+- **Day ok** marks every still-unchecked row of the day `ok` and records `day_ok: true`, so
+  `source` can say "day ok" (0002). It never overrides `unsure` or a correction. Setting a row
+  back to unchecked clears `day_ok`.
+
+**In the browser**: answers in localStorage under `tripsheet.golden.<draft_sha256>`, written on
+every change, through `src/storage/goldenAnswers.ts` (only src/storage touches storage). The
+draft itself is not stored: after a reload Kirill opens the same file again and his answers
+come back.
+
+## 5. Algorithm
+
+**Open** (`src/core/golden.ts`, pure): `parseDraft(text) → { draft } | { errors }`. All or
+nothing; the screen renders nothing from a file with errors. Checks, in order:
+
+1. JSON; `format` and `version` exact; `period` matches `p` + digits; `time_zone` accepted by
+   `Intl.DateTimeFormat`.
+2. Days: `day` matches the stem pattern, unique, ascending; at least one row each.
+3. Rows: ids are exactly `s1, t1, s2, t2…` in order, so the day starts with a stop and
+   alternates (SEG-01) and ids are unique; times match the strict pattern and `start <= end`.
+4. Contiguity: each row's start equals the previous row's end, across day boundaries too.
+5. Kinds known; category a CLS name and only on drives; car only on drives; miles >= 0 or null,
+   with `miles_source` to match; coordinates finite, lat within ±90, lng within ±180, both or
+   neither null; track points the same.
+
+Error messages name the place and the problem, for example `day 2031-05-12, row t3: category
+on a walk trip`. A day or row id appears only after it matched its pattern; otherwise its
+position (`day #2, row #5`). File values are never echoed. The first 5 errors are shown, plus a
+count of the rest.
+
+**Restore** (pure): `applyAnswers(draft, sha, saved) → { answers, conflicts }`. Saved answers
+are validated like a file. A different `period` or `draft_sha256` rejects them all. A row whose
+key is not in the draft (id missing, or start or end differ) is a conflict: listed, not applied.
+The rest apply. The screen shows "N saved answers did not match this draft" when there are any.
+
+**Export** (pure builder, app downloads it): the answers object above, rows in draft order.
+
+**Merge** (`golden.py merge <id> <answers.json>`, private repository). It checks everything
+first and writes nothing if anything fails. Conflicts, each reported as `<day> <row>: reason`:
+
+- `format`, `version` or `period` wrong, or `draft_sha256` differs from `draft.json`: refuse
+  the whole file ("answers belong to another draft").
+- A row key not found in `draft.json`, or the day file's row with that id has a different
+  `Time` cell from the one rendered from the draft: refuse.
+- The day file already holds a different answer for the row (an `Ok`, `Kind` or `Category`
+  that differs from both the draft and this answer): refuse. Identical answers are skipped, so
+  merging a later, cumulative export is safe.
+
+Writing: `Ok` gets `ok` or `?`; `Category` and `Kind` take corrections; `Note` gets
+`[merge next]` or `[not a stop]` first, then the note with `|` and line breaks replaced by
+spaces. Row ids never change: structural answers are markers that the phase 2 comparison
+applies, so a later answers file still finds its rows. Front matter of each touched day:
+`checked_by`, `checked_on`, `source` (`day review screen`, plus ` (day ok)` when `day_ok`);
+`checked: [stops, trips, kind, car, category]` when no row of the day is left unchecked, else
+unchanged. Then `totals` runs as today. golden/README.md gets the two markers.
+
+`golden.py draft` also writes `draft.json` from the same rows it renders; its existing
+`--force` guard covers it.
+
+Size: a few hundred rows a week; every step is one linear pass.
+
+**Screen.** `src/app/GoldenReview.tsx` (screen), `DayList.tsx` (rows and the inline row editor),
+`DayMap.tsx` (lazy). Reached from a button on the home page; `#golden` in the URL keeps the
+screen across reloads.
+
+- Top: file picker, then the day picker by work day, each entry with its unchecked count;
+  `checked_by` field; Export button (disabled until `checked_by` is set).
+- List row: time, kind, label, miles, category with a "prefilled" tag, status. Tapping a row
+  selects it and opens its editor: Ok, Unsure, Clear; category select (drives); kind select
+  (stops); "merge with next stop"; "not a stop"; note. A "Day ok" button above the list.
+- Map: MapLibre GL with the OpenFreeMap `liberty` style (D-14), default attribution kept. One
+  GeoJSON source for the day's tracks (line layer) and one for stops (circle layer, plus a
+  symbol layer showing only the row id). Tapping a feature selects its row; selecting a row
+  highlights it and fits the map to it. Fits the whole day on day change.
+- Rule 7: file text is rendered only as React text. The map never shows file text: no popups,
+  no HTML markers, and the only label is the row id, which passed its pattern check.
+- Phone: below 768 px the map (40% of the screen height) sits above the list; buttons are at
+  least 44 px tall. Wider screens: list left, map right.
+
+**Dependency**: `maplibre-gl` (BSD-3-Clause), about 250 KB gzipped plus its CSS, loaded with a
+dynamic `import()` inside `DayMap`, so the home page bundle does not grow. Its worker is built
+by Vite from our origin, so `worker-src 'self' blob:` already covers it.
+
+**CSP** (vite.config.ts): add `https://tiles.openfreemap.org` to `connect-src` (style JSON,
+vector tiles, glyphs, sprites, all fetched). `img-src 'self' data: blob:` already covers
+decoded sprites. The implementer confirms in the browser that the style references no other
+host and adds any that it does, with a reason, in the same PR.
+
+## 6. Edge cases
+
+- Stop with unknown position: listed with "no position", no marker; its trips draw no line to it.
+- Trip with fewer than 2 track points: a dashed straight line between its two stops when both
+  have positions, else nothing on the map.
+- Zero-length gap trip (`merge?` note): shown like any trip; "merge with next" on the stop
+  before it is the expected answer.
+- Day crossing midnight: times show `+1` (or `-1` for the opening home stop), as in the tables.
+- DST day: the offset in each time is shown when it differs from the day's first row.
+- A day's last stop is followed by the trip into the next day's opening stop, so "merge with
+  next stop" is not offered on it, nor "not a stop" on a day's first row: work-day boundaries
+  never move from the screen.
+- Redraft with `--force` after Kirill started: old answers do not restore (different
+  fingerprint) and `merge` refuses them; the agent merges before redrafting.
+- Storage full or unavailable: the screen says answers will not survive a reload and keeps
+  working; export still works.
+
+## 7. Test plan
+
+Vitest, `tests/core/golden.test.ts`, on `tests/fixtures/synthetic/golden-draft-mini.json`: one
+invented work day in Nebraska in 2031, `America/Chicago`, rows s1 home, t1 drive (blank
+category), s2 venue, t2 drive (prefilled `delivery`), s3 customer, t3 drive into the next day.
+
+- Parse, main path: the fixture parses; row count, kinds and the prefilled category are right.
+- Parse, bad file: the fixture with t2's start moved one minute later is rejected with
+  `day 2031-05-12, row t2` in the message and no draft returned.
+- Merge, main path: saved answers (t1 `commute_to_dash`, s2 unsure with a note, day ok) restore
+  onto the draft; the unchecked count drops to zero.
+- Merge, conflict: one saved row with a shifted end time is reported and not applied; the
+  others apply.
+
+Private repository: `tools/test_golden.py` (standard library `unittest`) on an invented
+two-row day in a temporary directory: merge main path, and a row already answered differently
+is refused with nothing written. Golden impact: none; no pipeline behavior changes.
+
+## 8. Open questions
+
+None. D-30 and the issue settle the behavior; day ok follows 0002 (one pass, row by row or the
+whole day), and the merge markers are private tooling.
