@@ -1,0 +1,26 @@
+{
+  "format": "tripsheet-golden-draft",
+  "version": 1,
+  "period": "p01",
+  "time_zone": "America/Chicago",
+  "days": [{
+    "day": "2031-05-12",
+    "rows": [
+      { "type": "stop", "id": "s1", "start": "2031-05-11T21:40:00-05:00", "end": "2031-05-12T10:05:00-05:00",
+        "kind": "home", "label": "home", "lat": 41.13502, "lng": -100.76511, "note": "" },
+      { "type": "trip", "id": "t1", "start": "2031-05-12T10:05:00-05:00", "end": "2031-05-12T10:19:00-05:00",
+        "kind": "drive", "car": "car1", "miles": 4.2, "miles_source": "dashcam", "category": null,
+        "track": [[41.13502, -100.76511], [41.1312, -100.75002], [41.12804, -100.73511]], "note": "" },
+      { "type": "stop", "id": "s2", "start": "2031-05-12T10:19:00-05:00", "end": "2031-05-12T10:31:00-05:00",
+        "kind": "venue", "label": "Example Burger", "lat": 41.12804, "lng": -100.73511, "note": "" },
+      { "type": "trip", "id": "t2", "start": "2031-05-12T10:31:00-05:00", "end": "2031-05-12T10:44:00-05:00",
+        "kind": "drive", "car": "car1", "miles": 3.1, "miles_source": "dashcam", "category": "delivery",
+        "track": [[41.12804, -100.73511], [41.1202, -100.72004], [41.11507, -100.71022]], "note": "" },
+      { "type": "stop", "id": "s3", "start": "2031-05-12T10:44:00-05:00", "end": "2031-05-12T10:49:00-05:00",
+        "kind": "customer", "label": "customer", "lat": 41.11507, "lng": -100.71022, "note": "merge?" },
+      { "type": "trip", "id": "t3", "start": "2031-05-12T10:49:00-05:00", "end": "2031-05-13T00:20:00-05:00",
+        "kind": "drive", "car": "car1", "miles": 5.0, "miles_source": "timeline", "category": null,
+        "track": [], "note": "" }
+    ]
+  }]
+}
