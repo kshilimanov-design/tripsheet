@@ -5,10 +5,11 @@
 .golden .err { color: #b00020; }
 .golden .warn { color: #8a5a00; }
 .golden .layout { display: flex; flex-direction: column; gap: 0.75rem; }
-.golden .map { order: -1; height: 40vh; background: #e8e8e8; }
+/* Phone: the map stays pinned at the top while the list scrolls under it (issue #45). */
+.golden .map { order: -1; height: 40vh; background: #e8e8e8; position: sticky; top: 0; z-index: 1; }
 .golden .map > div { height: 100%; }
 .golden ul.rows { list-style: none; margin: 0; padding: 0; }
-.golden li.row { border-bottom: 1px solid #ddd; }
+.golden li.row { border-bottom: 1px solid #ddd; scroll-margin-top: calc(40vh + 0.75rem); } /* a selected row scrolls to just below the pinned map */
 .golden li.row.selected { background: #fff3c4; }
 .golden .rowbtn { display: block; width: 100%; min-height: 44px; text-align: left; background: none; border: 0; padding: 0.5rem; }
 .golden .tag { font-size: 0.75rem; background: #ddd; border-radius: 4px; padding: 0 0.3rem; margin-left: 0.3rem; }
@@ -18,5 +19,6 @@
 @media (min-width: 768px) {
   .golden .layout { flex-direction: row; align-items: flex-start; }
   .golden .listcol { flex: 1 1 50%; min-width: 0; }
+  .golden li.row { scroll-margin-top: 0; }
   .golden .map { order: 0; flex: 1 1 50%; height: 75vh; position: sticky; top: 0.5rem; }
 }
