@@ -21,14 +21,14 @@ function build(day: Day, selectedId: string | null) {
       if (p) stops.push({ type: 'Feature', properties: { id: r.id, selected }, geometry: { type: 'Point', coordinates: p } });
       return;
     }
-    let coords: Pos[] = r.track.map(([lat, lng]) => [lng, lat]);
-    let dashed = false;
-    if (coords.length < 2) { // fewer than 2 points: dashed line between the two stops, when both have positions
+    const line = (coords: Pos[], dashed: boolean) =>
+      lines.push({ type: 'Feature', properties: { id: r.id, selected, dashed }, geometry: { type: 'LineString', coordinates: coords } });
+    // Solid means dashcam fixes; Timeline points and straight gap fills are dashed (issue #39).
+    for (const s of r.track) line(s.points.map(([lat, lng]) => [lng, lat]), s.source !== 'dashcam');
+    if (r.track.length === 0) { // no track: dashed line between the two stops, when both have positions
       const a = stopPos(i - 1), b = stopPos(i + 1);
-      coords = a && b ? [a, b] : [];
-      dashed = true;
+      if (a && b) line([a, b], true);
     }
-    if (coords.length >= 2) lines.push({ type: 'Feature', properties: { id: r.id, selected, dashed }, geometry: { type: 'LineString', coordinates: coords } });
   });
   return { lines: { type: 'FeatureCollection', features: lines }, stops: { type: 'FeatureCollection', features: stops } };
 }
@@ -70,7 +70,7 @@ export default function DayMap({ day, selectedId, onSelect }: Props) {
           m.addSource('stops', { type: 'geojson', data: build({ day: '', rows: [] }, null).stops as never });
           const sel = ['case', ['get', 'selected'], '#e65100', '#1565c0'] as never;
           m.addLayer({ id: 'lines', type: 'line', source: 'tracks', filter: ['!', ['get', 'dashed']], paint: { 'line-color': sel, 'line-width': ['case', ['get', 'selected'], 6, 3] } });
-          m.addLayer({ id: 'lines-dashed', type: 'line', source: 'tracks', filter: ['get', 'dashed'], paint: { 'line-color': sel, 'line-width': 3, 'line-dasharray': [2, 2] } });
+          m.addLayer({ id: 'lines-dashed', type: 'line', source: 'tracks', filter: ['get', 'dashed'], paint: { 'line-color': sel, 'line-width': ['case', ['get', 'selected'], 6, 3], 'line-dasharray': [2, 2] } });
           m.addLayer({ id: 'stops', type: 'circle', source: 'stops', paint: { 'circle-radius': ['case', ['get', 'selected'], 10, 7], 'circle-color': sel, 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } });
           m.addLayer({ id: 'stop-ids', type: 'symbol', source: 'stops', layout: { 'text-field': ['get', 'id'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 1.4], 'text-allow-overlap': true }, paint: { 'text-halo-color': '#fff', 'text-halo-width': 2 } });
           m.on('click', (e) => {

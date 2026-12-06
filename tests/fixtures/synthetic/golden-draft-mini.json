@@ -1,6 +1,6 @@
 {
   "format": "tripsheet-golden-draft",
-  "version": 1,
+  "version": 2,
   "period": "p01",
   "time_zone": "America/Chicago",
   "days": [{
@@ -9,13 +9,17 @@
       { "type": "stop", "id": "s1", "start": "2031-05-11T21:40:00-05:00", "end": "2031-05-12T10:05:00-05:00",
         "kind": "home", "label": "home", "lat": 41.13502, "lng": -100.76511, "note": "" },
       { "type": "trip", "id": "t1", "start": "2031-05-12T10:05:00-05:00", "end": "2031-05-12T10:19:00-05:00",
-        "kind": "drive", "car": "car1", "miles": 4.2, "miles_source": "dashcam", "category": null,
-        "track": [[41.13502, -100.76511], [41.1312, -100.75002], [41.12804, -100.73511]], "note": "" },
+        "kind": "drive", "car": "car1", "miles": 4.2, "miles_source": "dashcam+timeline", "category": null,
+        "track": [
+          { "source": "timeline", "points": [[41.13502, -100.76511], [41.13311, -100.75804], [41.1312, -100.75002]] },
+          { "source": "dashcam", "points": [[41.1312, -100.75002], [41.12955, -100.74213], [41.12804, -100.73511]] }
+        ], "note": "" },
       { "type": "stop", "id": "s2", "start": "2031-05-12T10:19:00-05:00", "end": "2031-05-12T10:31:00-05:00",
         "kind": "venue", "label": "Example Burger", "lat": 41.12804, "lng": -100.73511, "note": "" },
       { "type": "trip", "id": "t2", "start": "2031-05-12T10:31:00-05:00", "end": "2031-05-12T10:44:00-05:00",
         "kind": "drive", "car": "car1", "miles": 3.1, "miles_source": "dashcam", "category": "delivery",
-        "track": [[41.12804, -100.73511], [41.1202, -100.72004], [41.11507, -100.71022]], "note": "" },
+        "track": [{ "source": "dashcam", "points": [[41.12804, -100.73511], [41.1202, -100.72004], [41.11507, -100.71022]] }],
+        "note": "" },
       { "type": "stop", "id": "s3", "start": "2031-05-12T10:44:00-05:00", "end": "2031-05-12T10:49:00-05:00",
         "kind": "customer", "label": "customer", "lat": 41.11507, "lng": -100.71022, "note": "merge?" },
       { "type": "trip", "id": "t3", "start": "2031-05-12T10:49:00-05:00", "end": "2031-05-13T00:20:00-05:00",

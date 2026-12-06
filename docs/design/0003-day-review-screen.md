@@ -1,6 +1,6 @@
 # 0003 — Day review screen
 
-Issue #35. Rules: none added or changed (test tooling, section 3). Builds on D-14, D-21, D-28,
+Issue #35; draft version 2 (segmented tracks, partly covered trips) from issue #39. Rules: none added or changed (test tooling, section 3). Builds on D-14, D-21, D-28,
 D-29, D-30 and design 0002. Roadmap: phase 1, built to stay as the first piece of the phase 3
 day view.
 
@@ -45,7 +45,7 @@ executable copy. Nothing in this section is stored in the vault.
 ```json
 {
   "format": "tripsheet-golden-draft",
-  "version": 1,
+  "version": 2,
   "period": "p01",
   "time_zone": "America/Chicago",
   "days": [{
@@ -56,8 +56,11 @@ executable copy. Nothing in this section is stored in the vault.
         "lat": 41.13502, "lng": -100.76511, "note": "" },
       { "type": "trip", "id": "t1", "start": "2031-05-12T10:05:00-05:00",
         "end": "2031-05-12T10:19:00-05:00", "kind": "drive", "car": "car1",
-        "miles": 4.2, "miles_source": "dashcam", "category": null,
-        "track": [[41.13502, -100.76511], [41.13120, -100.75002]], "note": "" }
+        "miles": 4.2, "miles_source": "dashcam+timeline", "category": null,
+        "track": [
+          { "source": "timeline", "points": [[41.13502, -100.76511], [41.13311, -100.75804]] },
+          { "source": "dashcam", "points": [[41.13311, -100.75804], [41.13120, -100.75002]] }
+        ], "note": "" }
     ]
   }]
 }
@@ -72,15 +75,31 @@ executable copy. Nothing in this section is stored in the vault.
   `place`, `stop`; `label` (store names, "customer"); `lat`/`lng` or both `null` (position
   unknown); `note` (draft notes joined with `; `).
 - Trip: `id` `t1`, `t2`…; `kind` one of `drive`, `walk`, `cycle`, `taxi`, `other`; `car` (drives
-  only, else `null`); `miles` with one decimal or `null`; `miles_source` `dashcam`, `timeline` or
-  `null` (null exactly when miles is null); `category` a CLS name or `null`; `track`; `note`.
+  only, else `null`); `miles` with one decimal or `null`; `miles_source` `dashcam`, `dashcam+timeline`,
+  `timeline` or `null` (null exactly when miles is null); `category` a CLS name or `null`; `track`; `note`.
 - No `prefilled` flag: the draft fills a category only by 0002 step 4, so every draft category
   is prefilled. The app marks it "prefilled" until Kirill confirms or replaces it.
-- `track`: `[lat, lng]` pairs, 5 decimals (about 1 m), no times (nothing uses them). Source as for
-  miles: dashcam fixes when the dashcam covers the trip, else Timeline path points inside it.
-  Downsampled by keeping a point only when it lies 20 m or more from the last kept one, plus
-  the last point. A week is then roughly 1 to 2 MB. `golden.py` prints the file size; the app
-  refuses files over 20 MB before reading them.
+- Miles and track of a drive follow DIST-07 (a), (c) and (d) on every drive with a dashcam fix
+  inside it (issue #39; Kirill, 2026-12-06: use the dashcam as much as possible). The dashcam's
+  first fix often comes 2.5 to 5 min after the car starts, so short first trips were mostly
+  uncovered. `miles_source` is `dashcam` when the trip is covered (DIST-07 a, 3 min at the ends),
+  `dashcam+timeline` when it has a gap (more than 60 s between fixes, or more than 3 min at the
+  start or end), even if a gap is filled by a straight line, and `timeline` for a trip with no
+  dashcam fix (Google's distance). Gaps adding up to more than 5 min put `dashcam missing for N
+  min of this trip` in the note (the review of DIST-07 d). Non-drive trips keep the previous
+  behavior: the dashcam only when it covers the whole trip within 60 s. The golden takes any fix
+  inside a drive, where DIST-07 says "contains a dashcam run" (SEG-11): the draft has no run
+  detection, and Kirill reviews every trip anyway. Miles stay reference values (0002); a trip on
+  which the pipeline and the golden disagree for this reason is a known disagreement, not a bug.
+- `track`: segments in time order, each `{ "source", "points" }` with at least 2 `[lat, lng]`
+  points, 5 decimals (about 1 m), no times (nothing uses them). `source` is `dashcam` (fixes, one
+  segment per run with no gap over 60 s), `timeline` (Timeline path points: a gap fill joined to
+  the fixes and stops on both sides, or the whole track of a trip without dashcam fixes) or
+  `line` (a straight gap fill, including the short joins from a stop to the first fix and from
+  the last fix to the next stop that DIST-07 c counts). `[]` when nothing is known. Each segment
+  is downsampled by keeping a point only when it lies 20 m or more from the last kept one, plus
+  the last point; a segment left with fewer than 2 points is dropped. A week is then roughly 1
+  to 2 MB. `golden.py` prints the file size; the app refuses files over 20 MB before reading them.
 
 **Answers file** (exported by the app; committed by the agent as
 `golden/<id>/answers-<checked_on>.json`):
@@ -141,7 +160,7 @@ nothing; the screen renders nothing from a file with errors. Checks, in order:
 4. Contiguity: each row's start equals the previous row's end, across day boundaries too.
 5. Kinds known; category a CLS name and only on drives; car only on drives; miles >= 0 or null,
    with `miles_source` to match; coordinates finite, lat within ±90, lng within ±180, both or
-   neither null; track points the same.
+   neither null; each track segment has a known `source` and at least 2 valid points.
 
 Error messages name the place and the problem, for example `day 2031-05-12, row t3: category
 on a walk trip`. A day or row id appears only after it matched its pattern; otherwise its
@@ -185,11 +204,13 @@ screen across reloads.
 
 - Top: file picker, then the day picker by work day, each entry with its unchecked count;
   `checked_by` field; Export button (disabled until `checked_by` is set).
-- List row: time, kind, label, miles, category with a "prefilled" tag, status. Tapping a row
+- List row: time, kind, label, miles with their source ("camera", "camera + Google",
+  "Google" for `dashcam`, `dashcam+timeline`, `timeline`), category with a "prefilled" tag, status. Tapping a row
   selects it and opens its editor: Ok, Unsure, Clear; category select (drives); kind select
   (stops); "merge with next stop"; "not a stop"; note. A "Day ok" button above the list.
 - Map: MapLibre GL with the OpenFreeMap `liberty` style (D-14), default attribution kept. One
-  GeoJSON source for the day's tracks (line layer) and one for stops (circle layer, plus a
+  GeoJSON source for the day's tracks (a solid line layer for `dashcam` segments, a dashed one
+  for every other segment, so solid always means camera) and one for stops (circle layer, plus a
   symbol layer showing only the row id). Tapping a feature selects its row; selecting a row
   highlights it and fits the map to it. Fits the whole day on day change.
 - Rule 7: file text is rendered only as React text. The map never shows file text: no popups,
@@ -209,8 +230,10 @@ host and adds any that it does, with a reason, in the same PR.
 ## 6. Edge cases
 
 - Stop with unknown position: listed with "no position", no marker; its trips draw no line to it.
-- Trip with fewer than 2 track points: a dashed straight line between its two stops when both
-  have positions, else nothing on the map.
+- Trip with an empty track: a dashed straight line between its two stops when both have
+  positions, else nothing on the map.
+- A long dashcam gap inside a trip (a stop Google missed, say) shows as a dashed fill through the
+  Timeline points, plus the `dashcam missing` note, so it stays visible.
 - Zero-length gap trip (`merge?` note): shown like any trip; "merge with next" on the stop
   before it is the expected answer.
 - Day crossing midnight: times show `+1` (or `-1` for the opening home stop), as in the tables.
