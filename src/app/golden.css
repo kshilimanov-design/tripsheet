@@ -1,0 +1,22 @@
+.golden { font-family: system-ui, sans-serif; line-height: 1.4; padding: 0.75rem; max-width: 1200px; margin: 0 auto; }
+.golden button, .golden select, .golden input[type='text'], .golden textarea { min-height: 44px; font: inherit; padding: 0 0.75rem; }
+.golden textarea { padding: 0.5rem 0.75rem; width: 100%; box-sizing: border-box; }
+.golden .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
+.golden .err { color: #b00020; }
+.golden .warn { color: #8a5a00; }
+.golden .layout { display: flex; flex-direction: column; gap: 0.75rem; }
+.golden .map { order: -1; height: 40vh; background: #e8e8e8; }
+.golden .map > div { height: 100%; }
+.golden ul.rows { list-style: none; margin: 0; padding: 0; }
+.golden li.row { border-bottom: 1px solid #ddd; }
+.golden li.row.selected { background: #fff3c4; }
+.golden .rowbtn { display: block; width: 100%; min-height: 44px; text-align: left; background: none; border: 0; padding: 0.5rem; }
+.golden .tag { font-size: 0.75rem; background: #ddd; border-radius: 4px; padding: 0 0.3rem; margin-left: 0.3rem; }
+.golden .st-ok { color: #1b7a2b; }
+.golden .st-unsure { color: #b36b00; }
+.golden .editor { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem; }
+@media (min-width: 768px) {
+  .golden .layout { flex-direction: row; align-items: flex-start; }
+  .golden .listcol { flex: 1 1 50%; min-width: 0; }
+  .golden .map { order: 0; flex: 1 1 50%; height: 75vh; position: sticky; top: 0.5rem; }
+}
