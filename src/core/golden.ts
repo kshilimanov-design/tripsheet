@@ -10,14 +10,19 @@ export const TRIP_KINDS = ['drive', 'walk', 'cycle', 'taxi', 'other'] as const;
 export type Status = 'ok' | 'unsure' | 'unchecked';
 
 export type LatLng = [number, number];
+export const MILES_SOURCES = ['dashcam', 'dashcam+timeline', 'timeline'] as const;
+export type MilesSource = (typeof MILES_SOURCES)[number];
+export const TRACK_SOURCES = ['dashcam', 'timeline', 'line'] as const;
+/** Part of a trip's track: dashcam fixes, Timeline path points (a gap fill or a whole trip without fixes), or a straight gap fill. */
+export interface TrackSegment { source: (typeof TRACK_SOURCES)[number]; points: LatLng[] }
 export interface Stop {
   type: 'stop'; id: string; start: string; end: string; kind: string; label: string;
   lat: number | null; lng: number | null; note: string;
 }
 export interface Trip {
   type: 'trip'; id: string; start: string; end: string; kind: string; car: string | null;
-  miles: number | null; miles_source: 'dashcam' | 'timeline' | null; category: string | null;
-  track: LatLng[]; note: string;
+  miles: number | null; miles_source: MilesSource | null; category: string | null;
+  track: TrackSegment[]; note: string;
 }
 export type Row = Stop | Trip;
 export interface Day { day: string; rows: Row[] }
@@ -66,7 +71,7 @@ export function parseDraft(text: string): { draft: Draft } | { errors: string[] 
   try { raw = JSON.parse(text); } catch { return { errors: ['the file is not valid JSON'] }; }
   if (!isObj(raw)) return { errors: ['the file is not a draft object'] };
   if (raw.format !== 'tripsheet-golden-draft') errors.push('format is not tripsheet-golden-draft');
-  if (raw.version !== 1) errors.push('version is not 1');
+  if (raw.version !== 2) errors.push('version is not 2');
   if (typeof raw.period !== 'string' || !/^p\d+$/.test(raw.period)) errors.push('period is not p followed by digits');
   let tzOk = typeof raw.time_zone === 'string';
   if (tzOk) { try { new Intl.DateTimeFormat('en', { timeZone: raw.time_zone as string }); } catch { tzOk = false; } }
@@ -122,11 +127,14 @@ export function parseDraft(text: string): { draft: Draft } | { errors: string[] 
         const milesOk = r.miles === null || (typeof r.miles === 'number' && Number.isFinite(r.miles) && r.miles >= 0);
         if (!milesOk) errors.push(`${rl}: miles is invalid`);
         else if ((r.miles === null) !== (r.miles_source === null) ||
-          (r.miles_source !== null && r.miles_source !== 'dashcam' && r.miles_source !== 'timeline')) {
+          (r.miles_source !== null && !(MILES_SOURCES as readonly unknown[]).includes(r.miles_source))) {
           errors.push(`${rl}: miles_source does not match miles`);
         }
         const track = r.track;
-        if (!Array.isArray(track) || !track.every((p) => Array.isArray(p) && p.length === 2 && isCoord(p[0], p[1]))) {
+        const segOk = (s: unknown) => isObj(s) && (TRACK_SOURCES as readonly unknown[]).includes(s.source) &&
+          Array.isArray(s.points) && s.points.length >= 2 &&
+          s.points.every((p: unknown) => Array.isArray(p) && p.length === 2 && isCoord(p[0], p[1]));
+        if (!Array.isArray(track) || !track.every(segOk)) {
           errors.push(`${rl}: track is invalid`);
         }
       }

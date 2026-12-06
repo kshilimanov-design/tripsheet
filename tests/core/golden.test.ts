@@ -18,6 +18,15 @@ describe('parseDraft (SEG-01)', () => {
     expect(rows.map((r) => r.id)).toEqual(['s1', 't1', 's2', 't2', 's3', 't3']);
     expect(rows.map((r) => r.kind)).toEqual(['home', 'drive', 'venue', 'drive', 'customer', 'drive']);
     expect(rows[3]).toMatchObject({ category: 'delivery' });
+    const t1 = rows[1]!;
+    expect(t1.type === 'trip' && t1.miles_source).toBe('dashcam+timeline');
+    expect(t1.type === 'trip' && t1.track.map((s) => [s.source, s.points.length])).toEqual([['timeline', 3], ['dashcam', 3]]);
+  });
+
+  it('rejects a track segment with an unknown source', () => {
+    const r = parseDraft(text.replace('{ "source": "timeline", "points"', '{ "source": "phone", "points"'));
+    expect('draft' in r).toBe(false);
+    expect('errors' in r && r.errors).toEqual(['day 2031-05-12, row t1: track is invalid']);
   });
 
   it('rejects a gap between rows and returns no draft', () => {

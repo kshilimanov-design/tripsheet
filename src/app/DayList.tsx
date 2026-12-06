@@ -2,8 +2,10 @@
 // Text from the file is rendered as React text only (CLAUDE.md rule 7).
 import {
   CATEGORIES, STOP_KINDS, canMergeNext, canNotAStop, rowAnswer,
-  type AnswerState, type Correction, type Day, type Row, type Status,
+  type AnswerState, type Correction, type Day, type MilesSource, type Row, type Status,
 } from '../core/golden';
+
+const MILES_FROM: Record<MilesSource, string> = { dashcam: 'camera', 'dashcam+timeline': 'camera + Google', timeline: 'Google' };
 
 interface Props {
   day: Day;
@@ -38,6 +40,7 @@ export function DayList({ day, answers, selectedId, onSelect, onStatus, onCorrec
               {row.type === 'stop' ? `${a.kind ?? row.kind}: ${row.label}` : row.kind}
               {row.type === 'stop' && row.lat === null ? ' (no position)' : ''}
               {row.type === 'trip' && row.miles !== null ? ` ${row.miles.toFixed(1)} mi` : ''}
+              {row.type === 'trip' && row.miles_source !== null ? ` (${MILES_FROM[row.miles_source]})` : ''}
               {category ? ` ${category}` : ''}
               {prefilled ? <span className="tag">prefilled</span> : null}
               {' '}<span className={`st-${a.status}`}>{a.status}</span>
