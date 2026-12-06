@@ -164,7 +164,7 @@ export function setStatus(state: AnswerState, day: Day, row: Row, status: Status
 }
 
 export type Correction = Partial<Pick<RowAnswer, 'category' | 'kind' | 'merge_next' | 'not_a_stop' | 'note'>>;
-/** A correction on an unchecked row sets it ok; unsure stays. A note alone never confirms a row. */
+/** Setting a correction on an unchecked row sets it ok; unsure stays. A note alone never confirms a row. */
 export function setCorrection(state: AnswerState, day: Day, row: Row, c: Correction): AnswerState {
   return withRow(state, day, row, (a) => {
     const n: RowAnswer = { ...a, ...c };
@@ -176,8 +176,9 @@ export function setCorrection(state: AnswerState, day: Day, row: Row, c: Correct
     }
     for (const k of ['category', 'kind', 'merge_next', 'not_a_stop'] as const) if (n[k] === undefined || n[k] === false) delete n[k];
     if (n.note === '') delete n.note;
-    const isNoteOnly = Object.keys(c).every((k) => k === 'note');
-    if (!isNoteOnly && n.status === 'unchecked') n.status = 'ok';
+    // Only setting a correction confirms an unchecked row; a note or removing a correction does not.
+    const setsCorrection = (['category', 'kind', 'merge_next', 'not_a_stop'] as const).some((k) => c[k] !== undefined && c[k] !== false);
+    if (setsCorrection && n.status === 'unchecked') n.status = 'ok';
     return n;
   });
 }
