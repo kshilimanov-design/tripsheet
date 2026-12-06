@@ -87,7 +87,10 @@ executable copy. Nothing in this section is stored in the vault.
   start or end), even if a gap is filled by a straight line, and `timeline` for a trip with no
   dashcam fix (Google's distance). Gaps adding up to more than 5 min put `dashcam missing for N
   min of this trip` in the note (the review of DIST-07 d). Non-drive trips keep the previous
-  behavior: the dashcam only when it covers the whole trip within 60 s.
+  behavior: the dashcam only when it covers the whole trip within 60 s. The golden takes any fix
+  inside a drive, where DIST-07 says "contains a dashcam run" (SEG-11): the draft has no run
+  detection, and Kirill reviews every trip anyway. Miles stay reference values (0002); a trip on
+  which the pipeline and the golden disagree for this reason is a known disagreement, not a bug.
 - `track`: segments in time order, each `{ "source", "points" }` with at least 2 `[lat, lng]`
   points, 5 decimals (about 1 m), no times (nothing uses them). `source` is `dashcam` (fixes, one
   segment per run with no gap over 60 s), `timeline` (Timeline path points: a gap fill joined to
