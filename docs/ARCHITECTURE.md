@@ -97,8 +97,9 @@ If a single user's history would exceed a policy, the fallback is a provider wit
 
 ## Hosting
 
-GitHub Pages, deployed by .github/workflows/pages.yml on every push to `main`. The repository uses SHA-256 object IDs (D-18). The build reads
-`BASE_PATH` so the app works under `/<repository>/`. GitHub Pages has no built-in preview per pull
+GitHub Pages, deployed by .github/workflows/pages.yml on every push to `main`. The repository uses SHA-256 object IDs (D-18). The repository is
+`tripsheet/tripsheet.github.io`, an organization Pages site served from the root of
+`https://tripsheet.github.io/`, so the build uses base path `/`. GitHub Pages has no built-in preview per pull
 request; if previews become important, add a workflow for them in a separate task.
 
 ## Known limits

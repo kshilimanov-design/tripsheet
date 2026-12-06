@@ -29,8 +29,8 @@ const cspMeta = (): Plugin => ({
 });
 
 export default defineConfig({
-  // The Pages workflow sets BASE_PATH to "/<repository>/"; locally the app is served from "/".
-  base: process.env.BASE_PATH ?? '/',
+  // tripsheet.github.io is an organization Pages site, served from the domain root.
+  base: '/',
   plugins: [react(), cspMeta()],
   test: {
     include: ['tests/**/*.test.ts'],
