@@ -215,8 +215,9 @@ screen across reloads.
   highlights it and fits the map to it. Fits the whole day on day change.
 - Rule 7: file text is rendered only as React text. The map never shows file text: no popups,
   no HTML markers, and the only label is the row id, which passed its pattern check.
-- Phone: below 768 px the map (40% of the screen height) sits above the list; buttons are at
-  least 44 px tall. Wider screens: list left, map right.
+- Phone: below 768 px the map (40% of the screen height) sits above the list and stays pinned to
+  the top of the screen while the list scrolls under it; a selected row scrolls to just below the
+  map (issue #45). Buttons are at least 44 px tall. Wider screens: list left, map right.
 
 **Dependency**: `maplibre-gl` (BSD-3-Clause), about 250 KB gzipped plus its CSS, loaded with a
 dynamic `import()` inside `DayMap`, so the home page bundle does not grow. Its worker is built
