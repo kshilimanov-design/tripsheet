@@ -44,7 +44,7 @@ golden/README.md          the format, concretely (private copy of this section)
 golden/p01/
   period.json             machine part: boundaries, time zone, inputs, what the user would enter
   README.md               human part: why this period, status per day, period totals
-  days/YYYY-MM-DD.md      one file per work day, named by its start date: the expected
+  days/YYYY-MM-DD.md      one file per work day, named by the date it leaves home: the expected
                           stop → trip → stop table
   notes.md                known disagreements, each with an ID the day tables point to
 ```
@@ -54,7 +54,7 @@ in a log would reveal when Kirill drove.
 
 **`period.json`**:
 
-- `from`, `to`: local dates, both included: the period holds the work days that start on these
+- `from`, `to`: local dates, both included: the period holds the work days that leave home on these
   dates; `time_zone` (IANA).
 - `inputs`: list of `{ path, sha256 }`. `path` points into `raw/` (or `inputs/` for typed data);
   `sha256` is of the original, uncompressed file as in `MANIFEST.md`. Inputs are never copied.
@@ -67,7 +67,7 @@ in a log would reveal when Kirill drove.
 **Work days.** Dash sessions often run past midnight, so the golden is split into work days, not
 calendar dates (Kirill, 2026-12-05). A work day ends where a home stop of 4 h or more begins and
 the next one starts where that stop ends; the long home stop itself is the first row of the next
-work day's file. A stretch with no such home stop for 36 h (a trip away) is cut at its longest
+work day's file, and the work day is dated by the end of that stop (leaving home). A stretch with no such home stop for 36 h (a trip away) is cut at its longest
 stop, with a note. Work-day boundaries come from the golden's own confirmed home stops, so they
 do not depend on the pipeline; the comparison works in absolute time and does not need them.
 The app's day view and reports are not affected by this (OUT-08, see section 8).
@@ -100,8 +100,8 @@ Then one table in timeline order, stops and trips alternating (SEG-01):
 Below the table: day totals by category, deductible miles (OUT-02), drive total (OUT-01), trip
 count. They are generated from the rows, never typed.
 
-Every row belongs to exactly one work day. A row's time shows `+1` when it falls after midnight
-of the start date.
+Every row belongs to exactly one work day. Times are relative to the work day's date: `+1` after
+midnight, `-1` for the start of the opening home stop when it began the evening before.
 
 **`notes.md`**: one entry per known disagreement: ID, day and row, field, what golden says, what
 v1 or v2 says, why, and status (`v1 bug`, `v2 bug`, `agreed change` with the D- or rule ID,
@@ -192,7 +192,7 @@ browser at github.com; if a menu is missing, switch the browser to "Desktop site
 7. Do not paste the token anywhere else, including the chat. Nothing needs to be checked now; the
    phase 2 job confirms it works.
 
-**Choosing a period.** One week of work days, Monday to Sunday by start date, where:
+**Choosing a period.** One week of work days, Monday to Sunday by the date they leave home, where:
 
 - the sources the period tests are dense (Timeline; DoorDash; dashcam for D-19 periods), with no
   export gap;
