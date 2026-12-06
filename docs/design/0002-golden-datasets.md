@@ -134,7 +134,9 @@ therefore shares no code with v1 or the v2 core and makes no judgment calls. Whe
 and the golden disagree later, the golden changes only on Kirill's answer, recorded with its
 source, never to make a test pass.
 
-**How Kirill checks.** He opens a day file in the GitHub app or phone browser and scrolls the
+**How Kirill checks.** Superseded by D-30: he checks in the day review screen (issue #35), which opens a machine-readable draft and exports his answers; the tables stay as the record. The text below describes the original table-based check.
+
+**Table check (original).** He opens a day file in the GitHub app or phone browser and scrolls the
 table, with the map links for unclear stops. He answers in the chat or as a comment ("Tuesday
 t14 personal, pharmacy"); the agent edits the file and fills the front matter. One pass per day:
 he confirms the list of stops and trips, fills blank categories and marks what he is unsure of
