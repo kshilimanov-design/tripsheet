@@ -117,7 +117,8 @@ executable copy. Nothing in this section is stored in the vault.
   one; the next stop must be in the same day), `not_a_stop: true` (stop, not a day's first row:
   the car only passed through), `note` (text, at most 500 characters). `merge_next` and
   `not_a_stop` exclude each other and `kind`.
-- A correction on an unchecked row sets it to `ok`; `unsure` stays `unsure` ("maybe this").
+- A correction on an unchecked row sets it to `ok`; `unsure` stays `unsure` ("maybe this"). A note
+  alone does not confirm a row. Clear (back to unchecked) drops the row's corrections and keeps its note.
 - **Day ok** marks every still-unchecked row of the day `ok` and records `day_ok: true`, so
   `source` can say "day ok" (0002). It never overrides `unsure` or a correction. Setting a row
   back to unchecked clears `day_ok`.
